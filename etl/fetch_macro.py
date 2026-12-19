@@ -122,9 +122,9 @@ INDICATORS: list[dict[str, Any]] = [
         "labels": {"green": "充分就业", "yellow": "温和降温", "orange": "就业转弱", "red": "衰退警报"},
         "summaries": {
             "green": "劳动力市场温和降温但未失速，经济仍具软着陆韧性。",
-            "yellow": "失业率小幅抬升至 {value}，就业市场降温但尚未失速。",
-            "orange": "失业率升至 {value}，劳动力市场裂痕扩大，衰退风险上升。",
-            "red": "失业率突破 {value}，若触发萨姆规则，美联储将被迫加快宽松。",
+            "yellow": "失业率处于 {value}，就业市场降温但尚未失速。",
+            "orange": "失业率处于 {value} 高位，劳动力市场裂痕扩大，衰退风险上升。",
+            "red": "失业率处于 {value} 高位，若触发萨姆规则，美联储将被迫加快宽松。",
         },
         "detail_base": "失业率是判断就业市场松紧与萨姆规则衰退信号的核心指标。",
     },
@@ -140,7 +140,13 @@ INDICATORS: list[dict[str, Any]] = [
             "green": "政策利率处于宽松区间（{value}），对风险资产估值友好。",
             "yellow": "政策利率处于中性区间，美联储保留双向操作空间。",
             "orange": "政策利率 {value} 仍高于中性水平，对估值构成持续约束。",
-            "red": "虽已开启渐进式降息，但政策利率仍处于显著限制性区间。",
+            # 文案随最近一次操作方向（加息/降息/按兵不动）动态取词，避免与边际变化方向矛盾
+            "red": "政策利率处于 {value} 高位，{move_phrase}。",
+        },
+        "move_phrases": {
+            "up": "近期重启加息，限制性立场进一步加强",
+            "down": "虽已开启渐进式降息，但实际利率仍处限制性区间",
+            "flat": "最近一次会议按兵不动，限制性立场尚未松动",
         },
         "detail_base": "联邦基金利率上限是短端无风险利率的锚，直接决定市场流动性价格。",
     },
@@ -153,10 +159,10 @@ INDICATORS: list[dict[str, Any]] = [
         "caliber_suffix": "定价之锚", "unit": "%",
         "labels": {"green": "利率友好", "yellow": "中性区间", "orange": "分母承压", "red": "高位压制"},
         "summaries": {
-            "green": "10Y 美债收益率回落至 {value}，对成长股估值形成支撑。",
-            "yellow": "10Y 美债收益率处于中性区间，估值分母压力可控。",
-            "orange": "财政赤字预期推高期限溢价，{value} 附近对成长股估值形成阻力。",
-            "red": "10Y 美债收益率升至 {value} 高位，全球风险资产估值分母持续承压。",
+            "green": "10Y 美债收益率处于 {value} 低位，对成长股估值形成支撑。",
+            "yellow": "10Y 美债收益率处于中性区间（{value}），估值分母压力可控。",
+            "orange": "10Y 美债收益率处于 {value}，财政赤字预期推高期限溢价，对成长股估值形成阻力。",
+            "red": "10Y 美债收益率处于 {value} 高位，全球风险资产估值分母持续承压。",
         },
         "detail_base": "10 年期美债收益率是全球风险资产定价之锚，突破前高往往触发高估值板块调整。",
     },
@@ -170,9 +176,9 @@ INDICATORS: list[dict[str, Any]] = [
         "labels": {"green": "曲线正常化", "yellow": "温和陡峭化", "orange": "平坦化预警", "red": "曲线倒挂"},
         "summaries": {
             "green": "收益率曲线解除倒挂并温和陡峭化，银行净息差压力缓解。",
-            "yellow": "期限利差转正至 {value}，曲线形态修复但仍需观察经济动能。",
-            "orange": "期限利差收窄至 {value}，曲线平坦化提示增长预期走弱。",
-            "red": "10Y-2Y 利差再度倒挂（{value}），历史上是衰退的领先信号。",
+            "yellow": "期限利差处于 {value}，曲线形态修复但仍需观察经济动能。",
+            "orange": "期限利差处于 {value} 低位，曲线平坦化提示增长预期走弱。",
+            "red": "10Y-2Y 利差处于倒挂区间（{value}），历史上是衰退的领先信号。",
         },
         "detail_base": "10Y-2Y 美债利差是最受关注的衰退领先指标，倒挂后需观察解除倒挂的斜率。",
     },
@@ -187,8 +193,8 @@ INDICATORS: list[dict[str, Any]] = [
         "summaries": {
             "green": "美联储资产负债表维持高位，银行体系准备金充裕。",
             "yellow": "量化紧缩（QT）仍在温和推进，需盯紧逆回购余额与准备金下限。",
-            "orange": "资产负债表持续收缩（{value}），流动性边际收紧。",
-            "red": "资产负债表降至 {value} 低位，货币市场流动性风险上升。",
+            "orange": "资产负债表规模处于 {value} 偏低水平，流动性边际收紧。",
+            "red": "资产负债表规模处于 {value} 低位，货币市场流动性风险上升。",
         },
         "detail_base": "美联储总资产反映基础货币投放与水龙头松紧，缩表过快易引发准备金短缺。",
     },
@@ -203,10 +209,12 @@ INDICATORS: list[dict[str, Any]] = [
         "labels": {"green": "极度平稳", "yellow": "低位波动", "orange": "走阔预警", "red": "信用承压"},
         "summaries": {
             "green": "垃圾债违约风险定价极低，信用市场未见任何系统性裂痕。",
-            "yellow": "信用利差小幅走阔至 {value}，融资环境仍属宽松但需留意边际变化。",
-            "orange": "高收益债利差升至 {value}，信用风险补偿开始抬升。",
-            "red": "高收益债利差飙升至 {value}，系统性信用风险进入预警区间。",
+            "yellow": "信用利差{trend} {value}，融资环境仍属宽松但需留意边际变化。",
+            "orange": "高收益债利差{trend_strong} {value}，信用风险补偿开始抬升。",
+            "red": "高收益债利差{trend_strong} {value}，系统性信用风险进入预警区间。",
         },
+        "trend_words": {"up": "小幅走阔至", "down": "小幅收窄至", "flat": "持平于"},
+        "trend_strong_words": {"up": "升至", "down": "回落至", "flat": "持平于"},
         "detail_base": "高收益债期权调整利差（HY OAS）是信用市场的“金丝雀”，往往领先股市见顶。",
     },
     {
@@ -219,10 +227,11 @@ INDICATORS: list[dict[str, Any]] = [
         "labels": {"green": "情绪平稳", "yellow": "波动抬升", "orange": "避险升温", "red": "恐慌抛售"},
         "summaries": {
             "green": "期权市场对未来 30 天波动预期温和，处于典型牛市低波区间。",
-            "yellow": "VIX 升至 {value}，市场波动预期抬升，需控制仓位波动。",
-            "orange": "VIX 升至 {value}，避险情绪明显升温，风险资产承压。",
-            "red": "VIX 飙升至 {value}，市场进入恐慌抛售区间，波动率风险极高。",
+            "yellow": "VIX {trend} {value}，波动预期仍高于平静区间，需控制仓位波动。",
+            "orange": "VIX 处于 {value}，避险情绪明显升温，风险资产承压。",
+            "red": "VIX 处于 {value}，市场进入恐慌抛售区间，波动率风险极高。",
         },
+        "trend_words": {"up": "升至", "down": "回落至", "flat": "持平于"},
         "detail_base": "VIX 衡量标普 500 期权隐含的 30 天波动率预期，低位对应安逸、高位对应恐慌与机会并存。",
     },
     {
@@ -252,7 +261,7 @@ INDICATORS: list[dict[str, Any]] = [
         "summaries": {
             "green": "标普 500 静态 PE 处于历史合理区间（{value}）。",
             "yellow": "标普 500 静态 PE 为 {value}，估值开始计入乐观盈利预期。",
-            "orange": "标普 500 静态 PE 升至 {value}，需要盈利持续兑现才能消化。",
+            "orange": "标普 500 静态 PE 处于 {value} 高位，需要盈利持续兑现才能消化。",
             "red": "标普 500 静态 PE 处于历史极高位（{value}），对盈利不及预期极为敏感。",
         },
         "detail_base": "标普 500 静态 PE 是市场最常用的估值锚，过去 20 年中枢约 18-19x。",
@@ -263,15 +272,15 @@ INDICATORS: list[dict[str, Any]] = [
         "direction": "low_bad",
         "rule": {"type": "erp"},
         "source": "FRED + Shiller", "source_url": "https://shillerdata.com/",
-        "caliber_suffix": "盈利收益率 - 10Y美债", "unit": "%",
+        "caliber_suffix": "盈利收益率(1/PE) - 10Y美债", "unit": "%",
         "labels": {"green": "股优于债", "yellow": "性价比中性", "orange": "性价比偏低", "red": "性价比极低"},
         "summaries": {
             "green": "股权风险溢价 {value}，股票相对美债具备明显赔率优势。",
             "yellow": "ERP 为 {value}，股债性价比处于中性区间。",
-            "orange": "ERP 降至 {value}，股票相对无风险美债的吸引力下降。",
-            "red": "ERP 跌至 {value}，标普盈利收益率已低于无风险 10Y 美债，债券配置吸引力上升。",
+            "orange": "ERP 处于 {value} 偏低区间，股票相对无风险美债的吸引力下降。",
+            "red": "ERP 处于 {value}，标普盈利收益率已低于无风险 10Y 美债，债券配置吸引力上升。",
         },
-        "detail_base": "ERP = 标普 500 盈利收益率（1/PE）− 10Y 美债收益率，衡量股票相对无风险资产的静态赔率。",
+        "detail_base": "ERP = 标普 500 盈利收益率（1/静态PE）− 10Y 美债收益率（FRED DGS10，取同一月份最新交易日）；与页面「静态 PE」和「10Y 美债收益率」两张卡片同源对齐，保证口径自洽。",
     },
 ]
 
@@ -545,7 +554,6 @@ def load_shiller() -> pd.DataFrame:
     out["E"] = out["E"].ffill()
     out["GS10"] = out["GS10"].ffill()
     out["PE"] = out["P"] / out["E"]
-    out["ERP"] = (out["E"] / out["P"]) * 100.0 - out["GS10"]
     return out
 
 
@@ -553,7 +561,26 @@ def fetch_shiller_series(kind: str, cache: dict[str, Any]) -> tuple[list[pd.Time
     if "df" not in cache:
         cache["df"] = load_shiller()
     df = cache["df"]
-    col_map = {"shiller_cape": "CAPE", "shiller_pe": "PE", "shiller_erp": "ERP"}
+    if kind == "shiller_erp":
+        # ERP = Shiller 盈利收益率(1/静态PE) − FRED DGS10（取同一月份最新交易日），
+        # 与页面上的「静态 PE」和「10Y 美债收益率」两张卡片同源对齐，避免用 Shiller 月均 GS10 造成口径错位
+        if "dgs10" in cache:
+            dgs_dates, dgs_vals = cache["dgs10"]
+        else:
+            dgs_ind = next(i for i in INDICATORS if i["id"] == "dgs10")
+            dgs_dates, dgs_vals = fetch_fred(dgs_ind)
+        dgs = pd.Series(dgs_vals, index=pd.to_datetime(dgs_dates)).sort_index().dropna()
+        dgs_m = resample_month_end(dgs)
+        dgs_m.index = dgs_m.index.to_period("M")
+        m = df[["date", "P", "E"]].dropna().copy()
+        m["ym"] = m["date"].dt.to_period("M")
+        m = m.merge(dgs_m.rename("DGS10"), left_on="ym", right_index=True, how="inner")
+        m["ERP"] = (m["E"] / m["P"]) * 100.0 - m["DGS10"]
+        m = m.sort_values("date")
+        if len(m) < 24:
+            raise RuntimeError(f"Shiller ERP history too short ({len(m)} rows)")
+        return list(m["date"]), [float(v) for v in m["ERP"]]
+    col_map = {"shiller_cape": "CAPE", "shiller_pe": "PE"}
     col = col_map[kind]
     sub = df[["date", col]].dropna()
     if col == "PE":
@@ -606,6 +633,13 @@ def build_item(ind: dict[str, Any], dates: list[pd.Timestamp], values: list[floa
     label = ind["labels"][status]
     status_text = f"{STATUS_NAMES[status]} · {label}"
     summary = ind["summaries"][status].replace("{value}", value_txt).replace("{pct}", str(pct))
+    trend_dir = "flat" if is_zero else ("up" if diff > 0 else "down")
+    if "{trend_strong}" in summary:
+        summary = summary.replace("{trend_strong}", ind.get("trend_strong_words", {}).get(trend_dir, "处于"))
+    if "{trend}" in summary:
+        summary = summary.replace("{trend}", ind.get("trend_words", {}).get(trend_dir, "处于"))
+    if "{move_phrase}" in summary:
+        summary = summary.replace("{move_phrase}", ind.get("move_phrases", {}).get(trend_dir, ""))
     detail = (
         f"{ind['detail_base']}当前读数处于近 {window_years} 年 {pct}% 分位（{status_text}），"
         f"较上期变化 {change_txt}，统计期 {period}，数据来源 {ind['source']}。"
@@ -768,6 +802,9 @@ def run_live(out_dir: Path) -> int:
             items[iid] = item
             if kind == "fred":
                 fred_fail_streak = 0
+                if iid == "dgs10":
+                    # 供 ERP 使用：与 10Y 卡片同源的 DGS10 日频序列，避免重复请求 FRED
+                    shiller_cache["dgs10"] = (list(dates), list(values))
             print(f"[ok]   {iid:<9} {item['value']:>8}  {item['change']:>8}  {item['statusText']}  pct={item['percentile']}  asOf={item['asOf']}")
         except Exception as exc:  # noqa: BLE001
             errors[iid] = f"{type(exc).__name__}: {exc}"

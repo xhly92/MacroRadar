@@ -16,7 +16,11 @@ if cached.exists():
     fm.fetch_shiller_file = lambda: cached
 
 items = {}
-shiller_cache = {}
+# ERP 自检使用合成 DGS10（避免自检联网）；生产由 run_live 复用真实的 FRED DGS10 序列
+_synth_dates = pd.date_range("2001-01-01", "2026-12-17", freq="D")
+shiller_cache = {
+    "dgs10": (list(_synth_dates), [float(v) for v in np.linspace(3.5, 4.99, len(_synth_dates))]),
+}
 for kind in ["shiller_cape", "shiller_pe", "shiller_erp"]:
     ind = next(i for i in fm.INDICATORS if i["kind"] == kind)
     dates, vals = fm.fetch_shiller_series(kind, shiller_cache)
