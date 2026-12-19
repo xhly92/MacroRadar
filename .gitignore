@@ -1,0 +1,20 @@
+# local previews / caches
+.preview/
+etl/.cache/
+__pycache__/
+*.pyc
+.env
+.env.local
+node_modules/
+
+# WorkBuddy workspace internals / deploy markers
+.workbuddy/
+*.genie
+.wbapp_*
+
+# design reference archive (kept locally only)
+reference/
+
+# os
+.DS_Store
+Thumbs.db

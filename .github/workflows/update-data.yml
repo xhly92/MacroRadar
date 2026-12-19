@@ -1,0 +1,101 @@
+name: Update MacroRadar data and deploy Pages
+
+on:
+  schedule:
+    # 北京时间 08:00 与 22:00（UTC 00:00 / 14:00）
+    - cron: '0 0 * * *'
+    - cron: '0 14 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'etl/**'
+      - 'site/index.html'
+      - 'site/assets/**'
+      - '.github/workflows/update-data.yml'
+      - 'README.md'
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: macro-radar-pages
+  cancel-in-progress: false
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    timeout-minutes: 16
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: etl/requirements.txt
+
+      - name: Install dependencies
+        run: pip install -r etl/requirements.txt
+
+      # 有 Secret 时走官方 API（稳定）；没有时退回 FRED 公开 CSV 端点（已内置控频与快速失败）
+      - name: Fetch official data (FRED + Shiller)
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python -u etl/fetch_macro.py
+
+      - name: Validate generated data
+        run: |
+          python - <<'PY'
+          import json
+          d = json.load(open('site/data/macro.json', encoding='utf-8'))
+          assert d['meta']['mode'] == 'live', d['meta']
+          n = sum(len(s['items']) for s in d['sections'])
+          assert n == 12, f'expected 12 indicators, got {n}'
+          print('macro.json OK:', d['meta']['updatedLabel'], 'failed:', d['meta'].get('failed'))
+          PY
+
+      - name: Commit updated data
+        run: |
+          git config user.name "macroRadar-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add site/data/macro.json site/data/daily_brief.txt
+          if git diff --cached --quiet; then
+            echo "No data changes to commit."
+          else
+            git commit -m "chore(data): update macro dashboard $(date -u +%Y-%m-%d)"
+            git push
+          fi
+
+  deploy-pages:
+    needs: update-data
+    # 即使抓数失败，也用仓库里上一次的 live 数据照常部署；整个工作流仍会标红提醒
+    if: always()
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout latest main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
