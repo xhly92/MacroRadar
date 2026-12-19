@@ -2,8 +2,8 @@
   "meta": {
     "mode": "live",
     "version": "2.0.0",
-    "generatedAt": "2026-12-19T20:04:41+08:00",
-    "updatedLabel": "2026-12-19 20:04",
+    "generatedAt": "2026-12-19T20:34:40+08:00",
+    "updatedLabel": "2026-12-19 20:34",
     "source": "SEC EDGAR 13F-HR (data.sec.gov)",
     "reportPeriod": "2026-09-30",
     "filedThrough": "2026-11-16",
@@ -46,7 +46,8 @@
           "weight": "0.23%",
           "weightPct": 0.227,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": ""
         }
       ],
       "exits": [],
@@ -66,7 +67,8 @@
           "changePct": 98.56,
           "action": "增持",
           "prevShares": 13111741,
-          "shareDelta": 12922695
+          "shareDelta": 12922695,
+          "ticker": "LEN"
         },
         {
           "id": "14040H105|STK|SH",
@@ -83,7 +85,8 @@
           "changePct": -61.67,
           "action": "减持",
           "prevShares": 3000000,
-          "shareDelta": -1850000
+          "shareDelta": -1850000,
+          "ticker": "COF"
         },
         {
           "id": "92343E102|STK|SH",
@@ -100,7 +103,8 @@
           "changePct": -34.12,
           "action": "减持",
           "prevShares": 8989880,
-          "shareDelta": -3067744
+          "shareDelta": -3067744,
+          "ticker": "VRSN"
         },
         {
           "id": "670346105|STK|SH",
@@ -117,7 +121,8 @@
           "changePct": -14.91,
           "action": "减持",
           "prevShares": 1857752,
-          "shareDelta": -276976
+          "shareDelta": -276976,
+          "ticker": "NUE"
         },
         {
           "id": "247361702|STK|SH",
@@ -134,7 +139,8 @@
           "changePct": 12.44,
           "action": "增持",
           "prevShares": 57320000,
-          "shareDelta": 7130000
+          "shareDelta": 7130000,
+          "ticker": "DAL"
         }
       ],
       "topHoldings": [
@@ -149,7 +155,8 @@
           "valueLabel": "$75.9B",
           "weight": "24.95%",
           "weightPct": 24.951,
-          "rank": 1
+          "rank": 1,
+          "ticker": "AAPL"
         },
         {
           "id": "025816109|STK|SH",
@@ -162,7 +169,8 @@
           "valueLabel": "$46.1B",
           "weight": "15.16%",
           "weightPct": 15.156,
-          "rank": 2
+          "rank": 2,
+          "ticker": "AXP"
         },
         {
           "id": "191216100|STK|SH",
@@ -175,7 +183,8 @@
           "valueLabel": "$34.4B",
           "weight": "11.32%",
           "weightPct": 11.319,
-          "rank": 3
+          "rank": 3,
+          "ticker": "KO"
         },
         {
           "id": "02079K305|STK|SH",
@@ -188,7 +197,8 @@
           "valueLabel": "$27.1B",
           "weight": "8.91%",
           "weightPct": 8.912,
-          "rank": 4
+          "rank": 4,
+          "ticker": "GOOGL"
         },
         {
           "id": "060505104|STK|SH",
@@ -201,7 +211,8 @@
           "valueLabel": "$24.8B",
           "weight": "8.16%",
           "weightPct": 8.157,
-          "rank": 5
+          "rank": 5,
+          "ticker": "BAC"
         }
       ],
       "stale": false
@@ -239,7 +250,8 @@
           "weight": "0.18%",
           "weightPct": 0.175,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SPCX"
         }
       ],
       "exits": [
@@ -255,7 +267,8 @@
           "weight": "0.15%",
           "weightPct": 0.151,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "BABA"
         },
         {
           "id": "172573107|STK|SH",
@@ -269,7 +282,8 @@
           "weight": "0.07%",
           "weightPct": 0.066,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "CRCL"
         },
         {
           "id": "457642205|STK|SH",
@@ -283,7 +297,8 @@
           "weight": "<0.01%",
           "weightPct": 0.004,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "INOD"
         }
       ],
       "topMoves": [
@@ -302,7 +317,8 @@
           "changePct": -63.07,
           "action": "减持",
           "prevShares": 6280675,
-          "shareDelta": -3961200
+          "shareDelta": -3961200,
+          "ticker": "NVDA"
         },
         {
           "id": "02079K107|STK|SH",
@@ -319,7 +335,8 @@
           "changePct": -41.5,
           "action": "减持",
           "prevShares": 1968600,
-          "shareDelta": -816900
+          "shareDelta": -816900,
+          "ticker": "GOOG"
         },
         {
           "id": "037833100|STK|SH",
@@ -336,7 +353,8 @@
           "changePct": -21.76,
           "action": "减持",
           "prevShares": 27098707,
-          "shareDelta": -5896304
+          "shareDelta": -5896304,
+          "ticker": "AAPL"
         },
         {
           "id": "88160R101|STK|SH",
@@ -353,7 +371,8 @@
           "changePct": 20.7,
           "action": "增持",
           "prevShares": 3380400,
-          "shareDelta": 699600
+          "shareDelta": 699600,
+          "ticker": "TSLA"
         },
         {
           "id": "G25457105|STK|SH",
@@ -370,7 +389,8 @@
           "changePct": -14.25,
           "action": "减持",
           "prevShares": 701200,
-          "shareDelta": -99900
+          "shareDelta": -99900,
+          "ticker": "CRDO"
         }
       ],
       "topHoldings": [
@@ -385,7 +405,8 @@
           "valueLabel": "$7.1B",
           "weight": "41.07%",
           "weightPct": 41.073,
-          "rank": 1
+          "rank": 1,
+          "ticker": "AAPL"
         },
         {
           "id": "084670702|STK|SH",
@@ -398,7 +419,8 @@
           "valueLabel": "$4.2B",
           "weight": "24.21%",
           "weightPct": 24.206,
-          "rank": 2
+          "rank": 2,
+          "ticker": "BRK.B"
         },
         {
           "id": "722304102|STK|SH",
@@ -411,7 +433,8 @@
           "valueLabel": "$2.2B",
           "weight": "12.69%",
           "weightPct": 12.691,
-          "rank": 3
+          "rank": 3,
+          "ticker": "PDD"
         },
         {
           "id": "88160R101|STK|SH",
@@ -424,7 +447,8 @@
           "valueLabel": "$1.4B",
           "weight": "8.42%",
           "weightPct": 8.421,
-          "rank": 4
+          "rank": 4,
+          "ticker": "TSLA"
         },
         {
           "id": "674599105|STK|SH",
@@ -437,7 +461,8 @@
           "valueLabel": "$568M",
           "weight": "3.30%",
           "weightPct": 3.302,
-          "rank": 5
+          "rank": 5,
+          "ticker": "OXY"
         }
       ],
       "stale": false
@@ -475,7 +500,8 @@
           "weight": "0.40%",
           "weightPct": 0.399,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "D"
         },
         {
           "id": "674599105|STK|SH",
@@ -489,7 +515,8 @@
           "weight": "0.37%",
           "weightPct": 0.373,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "OXY"
         },
         {
           "id": "87157D109|STK|SH",
@@ -503,7 +530,8 @@
           "weight": "0.34%",
           "weightPct": 0.341,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SYNA"
         },
         {
           "id": "34959E109|STK|SH",
@@ -517,7 +545,8 @@
           "weight": "0.33%",
           "weightPct": 0.328,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "FTNT"
         },
         {
           "id": "17275R102|STK|SH",
@@ -531,7 +560,8 @@
           "weight": "0.31%",
           "weightPct": 0.31,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "CSCO"
         }
       ],
       "exits": [
@@ -547,7 +577,8 @@
           "weight": "0.57%",
           "weightPct": 0.574,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "UNP"
         },
         {
           "id": "693718108|STK|SH",
@@ -561,7 +592,8 @@
           "weight": "0.47%",
           "weightPct": 0.466,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "PCAR"
         },
         {
           "id": "67059N108|STK|SH",
@@ -575,7 +607,8 @@
           "weight": "0.21%",
           "weightPct": 0.209,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "NTNX"
         },
         {
           "id": "881624209|STK|SH",
@@ -589,7 +622,8 @@
           "weight": "0.18%",
           "weightPct": 0.184,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "TEVA"
         },
         {
           "id": "78409V104|STK|SH",
@@ -603,7 +637,8 @@
           "weight": "0.16%",
           "weightPct": 0.159,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SPGI"
         }
       ],
       "topMoves": [
@@ -622,7 +657,8 @@
           "changePct": 20958.68,
           "action": "增持",
           "prevShares": 317,
-          "shareDelta": 66439
+          "shareDelta": 66439,
+          "ticker": "SNDK"
         },
         {
           "id": "74736K101|STK|SH",
@@ -639,7 +675,8 @@
           "changePct": 3344.95,
           "action": "增持",
           "prevShares": 31016,
-          "shareDelta": 1037470
+          "shareDelta": 1037470,
+          "ticker": "QRVO"
         },
         {
           "id": "G8068L108|STK|SH",
@@ -656,7 +693,8 @@
           "changePct": 3292.26,
           "action": "增持",
           "prevShares": 4793,
-          "shareDelta": 157798
+          "shareDelta": 157798,
+          "ticker": "SN"
         },
         {
           "id": "29670G102|STK|SH",
@@ -673,7 +711,8 @@
           "changePct": 3262.08,
           "action": "增持",
           "prevShares": 77551,
-          "shareDelta": 2529774
+          "shareDelta": 2529774,
+          "ticker": "WTRG"
         },
         {
           "id": "49177J102|STK|SH",
@@ -690,7 +729,8 @@
           "changePct": 1995.01,
           "action": "增持",
           "prevShares": 311241,
-          "shareDelta": 6209294
+          "shareDelta": 6209294,
+          "ticker": "KVUE"
         }
       ],
       "topHoldings": [
@@ -705,7 +745,8 @@
           "valueLabel": "$2.6B",
           "weight": "11.29%",
           "weightPct": 11.292,
-          "rank": 1
+          "rank": 1,
+          "ticker": "SPY"
         },
         {
           "id": "464287200|STK|SH",
@@ -718,7 +759,8 @@
           "valueLabel": "$1.2B",
           "weight": "5.02%",
           "weightPct": 5.025,
-          "rank": 2
+          "rank": 2,
+          "ticker": "IVV"
         },
         {
           "id": "67066G104|STK|SH",
@@ -731,7 +773,8 @@
           "valueLabel": "$614M",
           "weight": "2.67%",
           "weightPct": 2.671,
-          "rank": 3
+          "rank": 3,
+          "ticker": "NVDA"
         },
         {
           "id": "11135F101|STK|SH",
@@ -744,7 +787,8 @@
           "valueLabel": "$462M",
           "weight": "2.01%",
           "weightPct": 2.009,
-          "rank": 4
+          "rank": 4,
+          "ticker": "AVGO"
         },
         {
           "id": "512807306|STK|SH",
@@ -757,7 +801,8 @@
           "valueLabel": "$348M",
           "weight": "1.51%",
           "weightPct": 1.515,
-          "rank": 5
+          "rank": 5,
+          "ticker": "LRCX"
         }
       ],
       "stale": false
@@ -800,7 +845,8 @@
           "changePct": 124.93,
           "action": "增持",
           "prevShares": 6590836,
-          "shareDelta": 8233628
+          "shareDelta": 8233628,
+          "ticker": "TME"
         },
         {
           "id": "722304102|STK|SH",
@@ -817,7 +863,8 @@
           "changePct": 9.29,
           "action": "增持",
           "prevShares": 10761119,
-          "shareDelta": 1000000
+          "shareDelta": 1000000,
+          "ticker": "PDD"
         }
       ],
       "topHoldings": [
@@ -832,7 +879,8 @@
           "valueLabel": "$917M",
           "weight": "24.24%",
           "weightPct": 24.241,
-          "rank": 1
+          "rank": 1,
+          "ticker": "PDD"
         },
         {
           "id": "02079K305|STK|SH",
@@ -845,7 +893,8 @@
           "valueLabel": "$875M",
           "weight": "23.14%",
           "weightPct": 23.142,
-          "rank": 2
+          "rank": 2,
+          "ticker": "GOOGL"
         },
         {
           "id": "02079K107|STK|SH",
@@ -858,7 +907,8 @@
           "valueLabel": "$835M",
           "weight": "22.09%",
           "weightPct": 22.088,
-          "rank": 3
+          "rank": 3,
+          "ticker": "GOOG"
         },
         {
           "id": "084670702|STK|SH",
@@ -871,7 +921,8 @@
           "valueLabel": "$552M",
           "weight": "14.59%",
           "weightPct": 14.595,
-          "rank": 4
+          "rank": 4,
+          "ticker": "BRK.B"
         },
         {
           "id": "27579R104|STK|SH",
@@ -884,7 +935,8 @@
           "valueLabel": "$344M",
           "weight": "9.10%",
           "weightPct": 9.099,
-          "rank": 5
+          "rank": 5,
+          "ticker": "EWBC"
         }
       ],
       "stale": false
@@ -922,7 +974,8 @@
           "weight": "10.50%",
           "weightPct": 10.502,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "YMM"
         },
         {
           "id": "89677Q107|STK|SH",
@@ -936,7 +989,8 @@
           "weight": "5.39%",
           "weightPct": 5.39,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "TCOM"
         },
         {
           "id": "15675D103|STK|SH",
@@ -950,7 +1004,8 @@
           "weight": "0.49%",
           "weightPct": 0.495,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "CBRS"
         },
         {
           "id": "023135106|STK|SH",
@@ -964,7 +1019,8 @@
           "weight": "0.39%",
           "weightPct": 0.391,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "AMZN"
         },
         {
           "id": "02079K305|STK|SH",
@@ -978,7 +1034,8 @@
           "weight": "0.13%",
           "weightPct": 0.129,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "GOOGL"
         }
       ],
       "exits": [
@@ -994,7 +1051,8 @@
           "weight": "0.67%",
           "weightPct": 0.673,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SGMT"
         },
         {
           "id": "219350105|STK|SH",
@@ -1008,7 +1066,8 @@
           "weight": "0.32%",
           "weightPct": 0.315,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "GLW"
         },
         {
           "id": "19247G107|STK|SH",
@@ -1022,7 +1081,8 @@
           "weight": "0.30%",
           "weightPct": 0.304,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "COHR"
         },
         {
           "id": "G9572D103|STK|SH",
@@ -1036,7 +1096,8 @@
           "weight": "0.24%",
           "weightPct": 0.243,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "BULL"
         },
         {
           "id": "882508104|STK|SH",
@@ -1050,7 +1111,8 @@
           "weight": "0.17%",
           "weightPct": 0.172,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "TXN"
         }
       ],
       "topMoves": [
@@ -1069,7 +1131,8 @@
           "changePct": 1253.64,
           "action": "增持",
           "prevShares": 183934,
-          "shareDelta": 2305866
+          "shareDelta": 2305866,
+          "ticker": "BABA"
         },
         {
           "id": "722304102|STK|SH",
@@ -1086,7 +1149,8 @@
           "changePct": 789.4,
           "action": "增持",
           "prevShares": 500000,
-          "shareDelta": 3947000
+          "shareDelta": 3947000,
+          "ticker": "PDD"
         },
         {
           "id": "458140100|STK|SH",
@@ -1103,7 +1167,8 @@
           "changePct": 142.57,
           "action": "增持",
           "prevShares": 14300,
-          "shareDelta": 20388
+          "shareDelta": 20388,
+          "ticker": "INTC"
         },
         {
           "id": "92763W103|STK|SH",
@@ -1120,7 +1185,8 @@
           "changePct": 97.46,
           "action": "增持",
           "prevShares": 3470400,
-          "shareDelta": 3382200
+          "shareDelta": 3382200,
+          "ticker": "VIPS"
         },
         {
           "id": "482497104|STK|SH",
@@ -1137,7 +1203,8 @@
           "changePct": -87.85,
           "action": "减持",
           "prevShares": 2218377,
-          "shareDelta": -1948765
+          "shareDelta": -1948765,
+          "ticker": "BEKE"
         }
       ],
       "topHoldings": [
@@ -1152,7 +1219,8 @@
           "valueLabel": "$347M",
           "weight": "22.46%",
           "weightPct": 22.459,
-          "rank": 1
+          "rank": 1,
+          "ticker": "PDD"
         },
         {
           "id": "01609W102|STK|SH",
@@ -1165,7 +1233,8 @@
           "valueLabel": "$268M",
           "weight": "17.35%",
           "weightPct": 17.35,
-          "rank": 2
+          "rank": 2,
+          "ticker": "BABA"
         },
         {
           "id": "52490G102|STK|SH",
@@ -1178,7 +1247,8 @@
           "valueLabel": "$166M",
           "weight": "10.78%",
           "weightPct": 10.777,
-          "rank": 3
+          "rank": 3,
+          "ticker": "LEGN"
         },
         {
           "id": "35969L108|STK|SH",
@@ -1191,7 +1261,8 @@
           "valueLabel": "$162M",
           "weight": "10.50%",
           "weightPct": 10.502,
-          "rank": 4
+          "rank": 4,
+          "ticker": "YMM"
         },
         {
           "id": "04272N102|STK|SH",
@@ -1204,7 +1275,8 @@
           "valueLabel": "$119M",
           "weight": "7.71%",
           "weightPct": 7.709,
-          "rank": 5
+          "rank": 5,
+          "ticker": "AVBP"
         }
       ],
       "stale": false
@@ -1242,7 +1314,8 @@
           "weight": "3.48%",
           "weightPct": 3.477,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "HONA"
         },
         {
           "id": "82982L103|STK|SH",
@@ -1256,7 +1329,8 @@
           "weight": "2.23%",
           "weightPct": 2.228,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SITE"
         }
       ],
       "exits": [
@@ -1272,7 +1346,8 @@
           "weight": "3.30%",
           "weightPct": 3.298,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "TFX"
         },
         {
           "id": "G66721104|STK|SH",
@@ -1286,7 +1361,8 @@
           "weight": "3.01%",
           "weightPct": 3.013,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "NCLH"
         },
         {
           "id": "G61188127|STK|SH",
@@ -1300,7 +1376,8 @@
           "weight": "1.74%",
           "weightPct": 1.735,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "LBTYA"
         },
         {
           "id": "67011P100|STK|SH",
@@ -1314,7 +1391,8 @@
           "weight": "0.67%",
           "weightPct": 0.668,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "DNOW"
         }
       ],
       "topMoves": [
@@ -1333,7 +1411,8 @@
           "changePct": 96.65,
           "action": "增持",
           "prevShares": 1274356,
-          "shareDelta": 1231675
+          "shareDelta": 1231675,
+          "ticker": "AXTA"
         },
         {
           "id": "907818108|STK|SH",
@@ -1350,7 +1429,8 @@
           "changePct": -32.9,
           "action": "减持",
           "prevShares": 1185395,
-          "shareDelta": -390000
+          "shareDelta": -390000,
+          "ticker": "UNP"
         },
         {
           "id": "02079K107|STK|SH",
@@ -1367,7 +1447,8 @@
           "changePct": -30.76,
           "action": "减持",
           "prevShares": 1371931,
-          "shareDelta": -422000
+          "shareDelta": -422000,
+          "ticker": "GOOG"
         },
         {
           "id": "60855R100|STK|SH",
@@ -1384,7 +1465,8 @@
           "changePct": -29.04,
           "action": "减持",
           "prevShares": 633609,
-          "shareDelta": -184000
+          "shareDelta": -184000,
+          "ticker": "MOH"
         },
         {
           "id": "G4412G101|STK|SH",
@@ -1401,7 +1483,8 @@
           "changePct": 10.8,
           "action": "增持",
           "prevShares": 9259844,
-          "shareDelta": 1000000
+          "shareDelta": 1000000,
+          "ticker": "HLF"
         }
       ],
       "topHoldings": [
@@ -1416,7 +1499,8 @@
           "valueLabel": "$933M",
           "weight": "18.49%",
           "weightPct": 18.486,
-          "rank": 1
+          "rank": 1,
+          "ticker": "AMZN"
         },
         {
           "id": "036752103|STK|SH",
@@ -1429,7 +1513,8 @@
           "valueLabel": "$496M",
           "weight": "9.83%",
           "weightPct": 9.826,
-          "rank": 2
+          "rank": 2,
+          "ticker": "ELV"
         },
         {
           "id": "76131D103|STK|SH",
@@ -1442,7 +1527,8 @@
           "valueLabel": "$480M",
           "weight": "9.51%",
           "weightPct": 9.515,
-          "rank": 3
+          "rank": 3,
+          "ticker": "QSR"
         },
         {
           "id": "372460105|STK|SH",
@@ -1455,7 +1541,8 @@
           "valueLabel": "$390M",
           "weight": "7.72%",
           "weightPct": 7.72,
-          "rank": 4
+          "rank": 4,
+          "ticker": "GPC"
         },
         {
           "id": "31488V107|STK|SH",
@@ -1468,7 +1555,8 @@
           "valueLabel": "$350M",
           "weight": "6.93%",
           "weightPct": 6.934,
-          "rank": 5
+          "rank": 5,
+          "ticker": "FERG"
         }
       ],
       "stale": false
@@ -1506,7 +1594,8 @@
           "weight": "2.02%",
           "weightPct": 2.022,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "STX"
         },
         {
           "id": "88023U101|STK|SH",
@@ -1520,7 +1609,8 @@
           "weight": "1.38%",
           "weightPct": 1.38,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SGI"
         },
         {
           "id": "651639106|STK|SH",
@@ -1534,7 +1624,8 @@
           "weight": "0.98%",
           "weightPct": 0.981,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "NEM"
         },
         {
           "id": "06849F108|STK|SH",
@@ -1548,7 +1639,8 @@
           "weight": "0.96%",
           "weightPct": 0.959,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "B"
         },
         {
           "id": "008474108|STK|SH",
@@ -1562,7 +1654,8 @@
           "weight": "0.95%",
           "weightPct": 0.947,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "AEM"
         }
       ],
       "exits": [
@@ -1578,7 +1671,8 @@
           "weight": "3.35%",
           "weightPct": 3.352,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "RSP"
         },
         {
           "id": "464286400|Call|SH",
@@ -1592,7 +1686,8 @@
           "weight": "2.80%",
           "weightPct": 2.799,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "EWZ"
         },
         {
           "id": "02079K305|STK|SH",
@@ -1606,7 +1701,8 @@
           "weight": "2.31%",
           "weightPct": 2.306,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "GOOGL"
         },
         {
           "id": "910047109|STK|SH",
@@ -1620,7 +1716,8 @@
           "weight": "2.07%",
           "weightPct": 2.074,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "UAL"
         },
         {
           "id": "464287655|Call|SH",
@@ -1634,7 +1731,8 @@
           "weight": "1.90%",
           "weightPct": 1.903,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "IWM"
         }
       ],
       "topMoves": [
@@ -1653,7 +1751,8 @@
           "changePct": 435.53,
           "action": "增持",
           "prevShares": 738785,
-          "shareDelta": 3217600
+          "shareDelta": 3217600,
+          "ticker": "U"
         },
         {
           "id": "07373V105|STK|SH",
@@ -1670,7 +1769,8 @@
           "changePct": 355.53,
           "action": "增持",
           "prevShares": 153600,
-          "shareDelta": 546100
+          "shareDelta": 546100,
+          "ticker": "BEAM"
         },
         {
           "id": "G7997R103|STK|SH",
@@ -1687,7 +1787,8 @@
           "changePct": 180.16,
           "action": "增持",
           "prevShares": 122000,
-          "shareDelta": 219790
+          "shareDelta": 219790,
+          "ticker": "STX"
         },
         {
           "id": "75943R102|STK|SH",
@@ -1704,7 +1805,8 @@
           "changePct": 144.3,
           "action": "增持",
           "prevShares": 349000,
-          "shareDelta": 503600
+          "shareDelta": 503600,
+          "ticker": "RLAY"
         },
         {
           "id": "N4732M103|STK|SH",
@@ -1721,7 +1823,8 @@
           "changePct": 114.39,
           "action": "增持",
           "prevShares": 655900,
-          "shareDelta": 750300
+          "shareDelta": 750300,
+          "ticker": "JBS"
         }
       ],
       "topHoldings": [
@@ -1736,7 +1839,8 @@
           "valueLabel": "$1.3B",
           "weight": "29.22%",
           "weightPct": 29.219,
-          "rank": 1
+          "rank": 1,
+          "ticker": "NTRA"
         },
         {
           "id": "G7997R103|STK|SH",
@@ -1749,7 +1853,8 @@
           "valueLabel": "$315M",
           "weight": "7.05%",
           "weightPct": 7.051,
-          "rank": 2
+          "rank": 2,
+          "ticker": "STX"
         },
         {
           "id": "023135106|STK|SH",
@@ -1762,7 +1867,8 @@
           "valueLabel": "$192M",
           "weight": "4.31%",
           "weightPct": 4.305,
-          "rank": 3
+          "rank": 3,
+          "ticker": "AMZN"
         },
         {
           "id": "35137L105|STK|SH",
@@ -1775,7 +1881,8 @@
           "valueLabel": "$191M",
           "weight": "4.27%",
           "weightPct": 4.268,
-          "rank": 4
+          "rank": 4,
+          "ticker": "FOXA"
         },
         {
           "id": "984245100|STK|SH",
@@ -1788,7 +1895,8 @@
           "valueLabel": "$178M",
           "weight": "3.97%",
           "weightPct": 3.971,
-          "rank": 5
+          "rank": 5,
+          "ticker": "YPF"
         }
       ],
       "stale": false
@@ -1826,7 +1934,8 @@
           "weight": "10.35%",
           "weightPct": 10.35,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "META"
         },
         {
           "id": "91529Y106|STK|SH",
@@ -1840,7 +1949,8 @@
           "weight": "9.56%",
           "weightPct": 9.558,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "UNM"
         },
         {
           "id": "67066G104|STK|SH",
@@ -1854,7 +1964,8 @@
           "weight": "7.46%",
           "weightPct": 7.465,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "NVDA"
         },
         {
           "id": "594918104|STK|SH",
@@ -1868,7 +1979,8 @@
           "weight": "5.03%",
           "weightPct": 5.029,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "MSFT"
         },
         {
           "id": "531229755|STK|SH",
@@ -1882,7 +1994,8 @@
           "weight": "2.94%",
           "weightPct": 2.94,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "FWONK"
         },
         {
           "id": "147528103|STK|SH",
@@ -1896,7 +2009,8 @@
           "weight": "2.45%",
           "weightPct": 2.453,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "CASY"
         }
       ],
       "exits": [
@@ -1912,7 +2026,8 @@
           "weight": "11.39%",
           "weightPct": 11.394,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "WBD"
         },
         {
           "id": "023135106|STK|SH",
@@ -1926,7 +2041,8 @@
           "weight": "8.91%",
           "weightPct": 8.913,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "AMZN"
         },
         {
           "id": "655844108|STK|SH",
@@ -1940,7 +2056,8 @@
           "weight": "4.03%",
           "weightPct": 4.034,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "NSC"
         },
         {
           "id": "144285103|STK|SH",
@@ -1954,7 +2071,8 @@
           "weight": "2.83%",
           "weightPct": 2.834,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "CRS"
         },
         {
           "id": "893641100|STK|SH",
@@ -1968,7 +2086,8 @@
           "weight": "2.25%",
           "weightPct": 2.249,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "TDG"
         }
       ],
       "topMoves": [
@@ -1987,7 +2106,8 @@
           "changePct": 443.42,
           "action": "增持",
           "prevShares": 180415,
-          "shareDelta": 800000
+          "shareDelta": 800000,
+          "ticker": "SPCX"
         },
         {
           "id": "03990B101|STK|SH",
@@ -2004,7 +2124,8 @@
           "changePct": 209.33,
           "action": "增持",
           "prevShares": 375000,
-          "shareDelta": 785000
+          "shareDelta": 785000,
+          "ticker": "ARES"
         },
         {
           "id": "Y2573F102|STK|SH",
@@ -2021,7 +2142,8 @@
           "changePct": 94.17,
           "action": "增持",
           "prevShares": 1030000,
-          "shareDelta": 970000
+          "shareDelta": 970000,
+          "ticker": "FLEX"
         },
         {
           "id": "02079K305|STK|SH",
@@ -2038,7 +2160,8 @@
           "changePct": -82.93,
           "action": "减持",
           "prevShares": 1025000,
-          "shareDelta": -850000
+          "shareDelta": -850000,
+          "ticker": "GOOGL"
         },
         {
           "id": "576323109|STK|SH",
@@ -2055,7 +2178,8 @@
           "changePct": 74.14,
           "action": "增持",
           "prevShares": 290000,
-          "shareDelta": 215000
+          "shareDelta": 215000,
+          "ticker": "MTZ"
         }
       ],
       "topHoldings": [
@@ -2070,7 +2194,8 @@
           "valueLabel": "$475M",
           "weight": "10.35%",
           "weightPct": 10.35,
-          "rank": 1
+          "rank": 1,
+          "ticker": "META"
         },
         {
           "id": "91529Y106|STK|SH",
@@ -2083,7 +2208,8 @@
           "valueLabel": "$439M",
           "weight": "9.56%",
           "weightPct": 9.558,
-          "rank": 2
+          "rank": 2,
+          "ticker": "UNM"
         },
         {
           "id": "67066G104|STK|SH",
@@ -2096,7 +2222,8 @@
           "valueLabel": "$343M",
           "weight": "7.46%",
           "weightPct": 7.465,
-          "rank": 3
+          "rank": 3,
+          "ticker": "NVDA"
         },
         {
           "id": "G25508105|STK|SH",
@@ -2109,7 +2236,8 @@
           "valueLabel": "$235M",
           "weight": "5.12%",
           "weightPct": 5.124,
-          "rank": 4
+          "rank": 4,
+          "ticker": "CRH"
         },
         {
           "id": "852234103|STK|SH",
@@ -2122,7 +2250,8 @@
           "valueLabel": "$234M",
           "weight": "5.10%",
           "weightPct": 5.095,
-          "rank": 5
+          "rank": 5,
+          "ticker": "XYZ"
         }
       ],
       "stale": false
@@ -2160,7 +2289,8 @@
           "weight": "2.50%",
           "weightPct": 2.501,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "MA"
         },
         {
           "id": "43849R105|STK|SH",
@@ -2174,7 +2304,8 @@
           "weight": "2.05%",
           "weightPct": 2.052,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "HONA"
         },
         {
           "id": "02079K305|STK|SH",
@@ -2188,7 +2319,8 @@
           "weight": "1.82%",
           "weightPct": 1.819,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "GOOGL"
         },
         {
           "id": "892356106|STK|SH",
@@ -2202,7 +2334,8 @@
           "weight": "1.56%",
           "weightPct": 1.563,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "TSCO"
         },
         {
           "id": "01609W102|STK|SH",
@@ -2216,7 +2349,8 @@
           "weight": "1.46%",
           "weightPct": 1.462,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "BABA"
         }
       ],
       "exits": [
@@ -2232,7 +2366,8 @@
           "weight": "2.80%",
           "weightPct": 2.798,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SCHW"
         },
         {
           "id": "G51502105|STK|SH",
@@ -2246,7 +2381,8 @@
           "weight": "1.75%",
           "weightPct": 1.75,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "JCI"
         },
         {
           "id": "907818108|STK|SH",
@@ -2260,7 +2396,8 @@
           "weight": "1.59%",
           "weightPct": 1.587,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "UNP"
         },
         {
           "id": "594918104|STK|SH",
@@ -2274,7 +2411,8 @@
           "weight": "1.55%",
           "weightPct": 1.551,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "MSFT"
         },
         {
           "id": "45841N107|STK|SH",
@@ -2288,7 +2426,8 @@
           "weight": "1.20%",
           "weightPct": 1.199,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "IBKR"
         }
       ],
       "topMoves": [
@@ -2307,7 +2446,8 @@
           "changePct": 412.55,
           "action": "增持",
           "prevShares": 1349734,
-          "shareDelta": 5568290
+          "shareDelta": 5568290,
+          "ticker": "AZUL"
         },
         {
           "id": "88160R101|STK|SH",
@@ -2324,7 +2464,8 @@
           "changePct": 327.36,
           "action": "增持",
           "prevShares": 547816,
-          "shareDelta": 1793344
+          "shareDelta": 1793344,
+          "ticker": "TSLA"
         },
         {
           "id": "14040H105|STK|SH",
@@ -2341,7 +2482,8 @@
           "changePct": 208.97,
           "action": "增持",
           "prevShares": 387815,
-          "shareDelta": 810419
+          "shareDelta": 810419,
+          "ticker": "COF"
         },
         {
           "id": "H1467J104|STK|SH",
@@ -2358,7 +2500,8 @@
           "changePct": 99.86,
           "action": "增持",
           "prevShares": 377312,
-          "shareDelta": 376797
+          "shareDelta": 376797,
+          "ticker": "CB"
         },
         {
           "id": "687604108|STK|SH",
@@ -2375,7 +2518,8 @@
           "changePct": -96.14,
           "action": "减持",
           "prevShares": 1503478,
-          "shareDelta": -1445478
+          "shareDelta": -1445478,
+          "ticker": "ORKA"
         }
       ],
       "topHoldings": [
@@ -2390,7 +2534,8 @@
           "valueLabel": "$1.8B",
           "weight": "5.45%",
           "weightPct": 5.445,
-          "rank": 1
+          "rank": 1,
+          "ticker": "TSM"
         },
         {
           "id": "92826C839|STK|SH",
@@ -2403,7 +2548,8 @@
           "valueLabel": "$1.5B",
           "weight": "4.73%",
           "weightPct": 4.733,
-          "rank": 2
+          "rank": 2,
+          "ticker": "V"
         },
         {
           "id": "009158106|STK|SH",
@@ -2416,7 +2562,8 @@
           "valueLabel": "$1.4B",
           "weight": "4.18%",
           "weightPct": 4.179,
-          "rank": 3
+          "rank": 3,
+          "ticker": "APD"
         },
         {
           "id": "46625H100|STK|SH",
@@ -2429,7 +2576,8 @@
           "valueLabel": "$1.1B",
           "weight": "3.47%",
           "weightPct": 3.474,
-          "rank": 4
+          "rank": 4,
+          "ticker": "JPM"
         },
         {
           "id": "34959J108|STK|SH",
@@ -2442,7 +2590,8 @@
           "valueLabel": "$1.1B",
           "weight": "3.32%",
           "weightPct": 3.322,
-          "rank": 5
+          "rank": 5,
+          "ticker": "FTV"
         }
       ],
       "stale": false
@@ -2480,7 +2629,8 @@
           "weight": "9.10%",
           "weightPct": 9.099,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "AMZN"
         },
         {
           "id": "235851102|STK|SH",
@@ -2494,7 +2644,8 @@
           "weight": "7.14%",
           "weightPct": 7.144,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "DHR"
         },
         {
           "id": "30303M102|STK|SH",
@@ -2508,7 +2659,8 @@
           "weight": "5.93%",
           "weightPct": 5.926,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "META"
         },
         {
           "id": "458140100|STK|SH",
@@ -2522,7 +2674,8 @@
           "weight": "4.70%",
           "weightPct": 4.701,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "INTC"
         },
         {
           "id": "883556102|STK|SH",
@@ -2536,7 +2689,8 @@
           "weight": "4.39%",
           "weightPct": 4.389,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "TMO"
         },
         {
           "id": "48251W104|STK|SH",
@@ -2550,7 +2704,8 @@
           "weight": "3.08%",
           "weightPct": 3.083,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "KKR"
         }
       ],
       "exits": [
@@ -2566,7 +2721,8 @@
           "weight": "5.90%",
           "weightPct": 5.9,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "STX"
         },
         {
           "id": "437076102|STK|SH",
@@ -2580,7 +2736,8 @@
           "weight": "5.61%",
           "weightPct": 5.613,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "HD"
         },
         {
           "id": "G54950103|STK|SH",
@@ -2594,7 +2751,8 @@
           "weight": "4.94%",
           "weightPct": 4.943,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "LIN"
         },
         {
           "id": "219350105|STK|SH",
@@ -2608,7 +2766,8 @@
           "weight": "4.26%",
           "weightPct": 4.26,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "GLW"
         },
         {
           "id": "576323109|STK|SH",
@@ -2622,7 +2781,8 @@
           "weight": "3.42%",
           "weightPct": 3.421,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "MTZ"
         }
       ],
       "topMoves": [
@@ -2641,7 +2801,8 @@
           "changePct": 1595.06,
           "action": "增持",
           "prevShares": 101242,
-          "shareDelta": 1614875
+          "shareDelta": 1614875,
+          "ticker": "TSM"
         },
         {
           "id": "92826C839|STK|SH",
@@ -2658,7 +2819,8 @@
           "changePct": 1243.52,
           "action": "增持",
           "prevShares": 165960,
-          "shareDelta": 2063751
+          "shareDelta": 2063751,
+          "ticker": "V"
         },
         {
           "id": "58155Q103|STK|SH",
@@ -2675,7 +2837,8 @@
           "changePct": 1213.06,
           "action": "增持",
           "prevShares": 57851,
-          "shareDelta": 701770
+          "shareDelta": 701770,
+          "ticker": "MCK"
         },
         {
           "id": "02079K305|STK|SH",
@@ -2692,7 +2855,8 @@
           "changePct": 901.32,
           "action": "增持",
           "prevShares": 215574,
-          "shareDelta": 1943006
+          "shareDelta": 1943006,
+          "ticker": "GOOGL"
         },
         {
           "id": "45841N107|STK|SH",
@@ -2709,7 +2873,8 @@
           "changePct": 653.48,
           "action": "增持",
           "prevShares": 577666,
-          "shareDelta": 3774941
+          "shareDelta": 3774941,
+          "ticker": "IBKR"
         }
       ],
       "topHoldings": [
@@ -2724,7 +2889,8 @@
           "valueLabel": "$1.4B",
           "weight": "9.10%",
           "weightPct": 9.099,
-          "rank": 1
+          "rank": 1,
+          "ticker": "AMZN"
         },
         {
           "id": "235851102|STK|SH",
@@ -2737,7 +2903,8 @@
           "valueLabel": "$1.1B",
           "weight": "7.14%",
           "weightPct": 7.144,
-          "rank": 2
+          "rank": 2,
+          "ticker": "DHR"
         },
         {
           "id": "30303M102|STK|SH",
@@ -2750,7 +2917,8 @@
           "valueLabel": "$908M",
           "weight": "5.93%",
           "weightPct": 5.926,
-          "rank": 3
+          "rank": 3,
+          "ticker": "META"
         },
         {
           "id": "92826C839|STK|SH",
@@ -2763,7 +2931,8 @@
           "valueLabel": "$801M",
           "weight": "5.23%",
           "weightPct": 5.227,
-          "rank": 4
+          "rank": 4,
+          "ticker": "V"
         },
         {
           "id": "874039100|STK|SH",
@@ -2776,7 +2945,8 @@
           "valueLabel": "$783M",
           "weight": "5.11%",
           "weightPct": 5.107,
-          "rank": 5
+          "rank": 5,
+          "ticker": "TSM"
         }
       ],
       "stale": false
@@ -2814,7 +2984,8 @@
           "weight": "1.17%",
           "weightPct": 1.174,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "RACE"
         },
         {
           "id": "T19377109|STK|SH",
@@ -2828,7 +2999,8 @@
           "weight": "0.10%",
           "weightPct": 0.099,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": ""
         },
         {
           "id": "98390R102|STK|SH",
@@ -2842,7 +3014,8 @@
           "weight": "0.02%",
           "weightPct": 0.022,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XNDU"
         }
       ],
       "exits": [
@@ -2858,7 +3031,8 @@
           "weight": "0.45%",
           "weightPct": 0.451,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "CHYM"
         },
         {
           "id": "038169207|STK|SH",
@@ -2872,7 +3046,8 @@
           "weight": "0.14%",
           "weightPct": 0.138,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "APLD"
         },
         {
           "id": "17253J106|STK|SH",
@@ -2886,7 +3061,8 @@
           "weight": "0.09%",
           "weightPct": 0.095,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "CIFR"
         },
         {
           "id": "21874A106|STK|SH",
@@ -2900,7 +3076,8 @@
           "weight": "0.09%",
           "weightPct": 0.087,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "CORZ"
         }
       ],
       "topMoves": [
@@ -2919,7 +3096,8 @@
           "changePct": 178.25,
           "action": "增持",
           "prevShares": 456000,
-          "shareDelta": 812800
+          "shareDelta": 812800,
+          "ticker": "DHR"
         },
         {
           "id": "L8681T102|STK|SH",
@@ -2936,7 +3114,8 @@
           "changePct": -99.78,
           "action": "减持",
           "prevShares": 1171427,
-          "shareDelta": -1168866
+          "shareDelta": -1168866,
+          "ticker": "SPOT"
         },
         {
           "id": "G7997R103|STK|SH",
@@ -2953,7 +3132,8 @@
           "changePct": -62.12,
           "action": "减持",
           "prevShares": 285100,
-          "shareDelta": -177100
+          "shareDelta": -177100,
+          "ticker": "STX"
         },
         {
           "id": "58733R102|STK|SH",
@@ -2970,7 +3150,8 @@
           "changePct": 59.75,
           "action": "增持",
           "prevShares": 153126,
-          "shareDelta": 91500
+          "shareDelta": 91500,
+          "ticker": "MELI"
         },
         {
           "id": "15675D103|STK|SH",
@@ -2987,7 +3168,8 @@
           "changePct": 48.26,
           "action": "增持",
           "prevShares": 2999000,
-          "shareDelta": 1447347
+          "shareDelta": 1447347,
+          "ticker": "CBRS"
         }
       ],
       "topHoldings": [
@@ -3002,7 +3184,8 @@
           "valueLabel": "$2.7B",
           "weight": "13.59%",
           "weightPct": 13.585,
-          "rank": 1
+          "rank": 1,
+          "ticker": "NVDA"
         },
         {
           "id": "023135106|STK|SH",
@@ -3015,7 +3198,8 @@
           "valueLabel": "$2.3B",
           "weight": "11.46%",
           "weightPct": 11.46,
-          "rank": 2
+          "rank": 2,
+          "ticker": "AMZN"
         },
         {
           "id": "30303M102|STK|SH",
@@ -3028,7 +3212,8 @@
           "valueLabel": "$1.6B",
           "weight": "8.08%",
           "weightPct": 8.082,
-          "rank": 3
+          "rank": 3,
+          "ticker": "META"
         },
         {
           "id": "874039100|STK|SH",
@@ -3041,7 +3226,8 @@
           "valueLabel": "$1.4B",
           "weight": "7.09%",
           "weightPct": 7.087,
-          "rank": 4
+          "rank": 4,
+          "ticker": "TSM"
         },
         {
           "id": "594918104|STK|SH",
@@ -3054,7 +3240,8 @@
           "valueLabel": "$1.2B",
           "weight": "5.76%",
           "weightPct": 5.764,
-          "rank": 5
+          "rank": 5,
+          "ticker": "MSFT"
         }
       ],
       "stale": false
@@ -3092,7 +3279,8 @@
           "weight": "3.38%",
           "weightPct": 3.384,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "CRM"
         },
         {
           "id": "78392B206|STK|SH",
@@ -3106,7 +3294,8 @@
           "weight": "3.21%",
           "weightPct": 3.21,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SKHY"
         },
         {
           "id": "82509L107|STK|SH",
@@ -3120,7 +3309,8 @@
           "weight": "2.12%",
           "weightPct": 2.122,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SHOP"
         },
         {
           "id": "45866F104|STK|SH",
@@ -3134,7 +3324,8 @@
           "weight": "1.83%",
           "weightPct": 1.829,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "ICE"
         },
         {
           "id": "92826C839|STK|SH",
@@ -3148,7 +3339,8 @@
           "weight": "1.70%",
           "weightPct": 1.7,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "V"
         }
       ],
       "exits": [
@@ -3164,7 +3356,8 @@
           "weight": "2.35%",
           "weightPct": 2.355,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "FPS"
         },
         {
           "id": "142152107|STK|SH",
@@ -3178,7 +3371,8 @@
           "weight": "0.36%",
           "weightPct": 0.36,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "CAI"
         },
         {
           "id": "007903107|STK|SH",
@@ -3192,7 +3386,8 @@
           "weight": "0.11%",
           "weightPct": 0.115,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "AMD"
         },
         {
           "id": "199908104|STK|SH",
@@ -3206,7 +3401,8 @@
           "weight": "0.07%",
           "weightPct": 0.073,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "FIX"
         },
         {
           "id": "04010E109|STK|SH",
@@ -3220,7 +3416,8 @@
           "weight": "0.06%",
           "weightPct": 0.059,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "AGX"
         }
       ],
       "topMoves": [
@@ -3239,7 +3436,8 @@
           "changePct": 200.08,
           "action": "增持",
           "prevShares": 59963,
-          "shareDelta": 119971
+          "shareDelta": 119971,
+          "ticker": "TSLA"
         },
         {
           "id": "594918104|STK|SH",
@@ -3256,7 +3454,8 @@
           "changePct": 119.93,
           "action": "增持",
           "prevShares": 2936409,
-          "shareDelta": 3521710
+          "shareDelta": 3521710,
+          "ticker": "MSFT"
         },
         {
           "id": "871607107|STK|SH",
@@ -3273,7 +3472,8 @@
           "changePct": -98.44,
           "action": "减持",
           "prevShares": 317465,
-          "shareDelta": -312527
+          "shareDelta": -312527,
+          "ticker": "SNPS"
         },
         {
           "id": "30303M102|STK|SH",
@@ -3290,7 +3490,8 @@
           "changePct": 78.72,
           "action": "增持",
           "prevShares": 2526048,
-          "shareDelta": 1988433
+          "shareDelta": 1988433,
+          "ticker": "META"
         },
         {
           "id": "15675D103|STK|SH",
@@ -3307,7 +3508,8 @@
           "changePct": -53.56,
           "action": "减持",
           "prevShares": 7011028,
-          "shareDelta": -3755227
+          "shareDelta": -3755227,
+          "ticker": "CBRS"
         }
       ],
       "topHoldings": [
@@ -3322,7 +3524,8 @@
           "valueLabel": "$4.3B",
           "weight": "7.90%",
           "weightPct": 7.9,
-          "rank": 1
+          "rank": 1,
+          "ticker": "TSM"
         },
         {
           "id": "595112103|STK|SH",
@@ -3335,7 +3538,8 @@
           "valueLabel": "$3.5B",
           "weight": "6.40%",
           "weightPct": 6.401,
-          "rank": 2
+          "rank": 2,
+          "ticker": "MU"
         },
         {
           "id": "594918104|STK|SH",
@@ -3348,7 +3552,8 @@
           "valueLabel": "$3.3B",
           "weight": "6.08%",
           "weightPct": 6.078,
-          "rank": 3
+          "rank": 3,
+          "ticker": "MSFT"
         },
         {
           "id": "30303M102|STK|SH",
@@ -3361,7 +3566,8 @@
           "valueLabel": "$3.3B",
           "weight": "6.01%",
           "weightPct": 6.008,
-          "rank": 4
+          "rank": 4,
+          "ticker": "META"
         },
         {
           "id": "512807306|STK|SH",
@@ -3374,7 +3580,8 @@
           "valueLabel": "$3.3B",
           "weight": "5.98%",
           "weightPct": 5.984,
-          "rank": 5
+          "rank": 5,
+          "ticker": "LRCX"
         }
       ],
       "stale": false
@@ -3412,7 +3619,8 @@
           "weight": "0.85%",
           "weightPct": 0.845,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SPCX"
         },
         {
           "id": "060505104|STK|SH",
@@ -3426,7 +3634,8 @@
           "weight": "0.48%",
           "weightPct": 0.478,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "BAC"
         },
         {
           "id": "38141G104|STK|SH",
@@ -3440,7 +3649,8 @@
           "weight": "0.33%",
           "weightPct": 0.333,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "GS"
         },
         {
           "id": "92189F676|STK|SH",
@@ -3454,7 +3664,8 @@
           "weight": "0.25%",
           "weightPct": 0.253,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SMH"
         },
         {
           "id": "09857L108|STK|SH",
@@ -3468,7 +3679,8 @@
           "weight": "0.25%",
           "weightPct": 0.249,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "BKNG"
         }
       ],
       "exits": [
@@ -3484,7 +3696,8 @@
           "weight": "0.25%",
           "weightPct": 0.254,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "BX"
         },
         {
           "id": "78462F103|STK|SH",
@@ -3498,7 +3711,8 @@
           "weight": "0.23%",
           "weightPct": 0.225,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SPY"
         },
         {
           "id": "573874104|STK|SH",
@@ -3512,7 +3726,8 @@
           "weight": "0.21%",
           "weightPct": 0.207,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "MRVL"
         },
         {
           "id": "235851102|STK|SH",
@@ -3526,7 +3741,8 @@
           "weight": "0.20%",
           "weightPct": 0.2,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "DHR"
         },
         {
           "id": "008474108|STK|SH",
@@ -3540,7 +3756,8 @@
           "weight": "0.11%",
           "weightPct": 0.106,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "AEM"
         }
       ],
       "topMoves": [
@@ -3559,7 +3776,8 @@
           "changePct": 13493.41,
           "action": "增持",
           "prevShares": 3900,
-          "shareDelta": 526243
+          "shareDelta": 526243,
+          "ticker": "EXPE"
         },
         {
           "id": "80004C200|STK|SH",
@@ -3576,7 +3794,8 @@
           "changePct": 5451.41,
           "action": "增持",
           "prevShares": 4980,
-          "shareDelta": 271480
+          "shareDelta": 271480,
+          "ticker": "SNDK"
         },
         {
           "id": "03769M106|STK|SH",
@@ -3593,7 +3812,8 @@
           "changePct": 3157.75,
           "action": "增持",
           "prevShares": 21186,
-          "shareDelta": 669000
+          "shareDelta": 669000,
+          "ticker": "APO"
         },
         {
           "id": "025816109|STK|SH",
@@ -3610,7 +3830,8 @@
           "changePct": 1897.46,
           "action": "增持",
           "prevShares": 34580,
-          "shareDelta": 656140
+          "shareDelta": 656140,
+          "ticker": "AXP"
         },
         {
           "id": "67103H107|STK|SH",
@@ -3627,7 +3848,8 @@
           "changePct": 1421.34,
           "action": "增持",
           "prevShares": 107610,
-          "shareDelta": 1529500
+          "shareDelta": 1529500,
+          "ticker": "ORLY"
         }
       ],
       "topHoldings": [
@@ -3642,7 +3864,8 @@
           "valueLabel": "$1.6B",
           "weight": "2.21%",
           "weightPct": 2.206,
-          "rank": 1
+          "rank": 1,
+          "ticker": "MU"
         },
         {
           "id": "007903107|STK|SH",
@@ -3655,7 +3878,8 @@
           "valueLabel": "$1.2B",
           "weight": "1.64%",
           "weightPct": 1.642,
-          "rank": 2
+          "rank": 2,
+          "ticker": "AMD"
         },
         {
           "id": "91307C102|STK|SH",
@@ -3668,7 +3892,8 @@
           "valueLabel": "$908M",
           "weight": "1.24%",
           "weightPct": 1.237,
-          "rank": 3
+          "rank": 3,
+          "ticker": "UTHR"
         },
         {
           "id": "458140100|STK|SH",
@@ -3681,7 +3906,8 @@
           "valueLabel": "$835M",
           "weight": "1.14%",
           "weightPct": 1.137,
-          "rank": 4
+          "rank": 4,
+          "ticker": "INTC"
         },
         {
           "id": "02079K305|STK|SH",
@@ -3694,7 +3920,8 @@
           "valueLabel": "$828M",
           "weight": "1.13%",
           "weightPct": 1.127,
-          "rank": 5
+          "rank": 5,
+          "ticker": "GOOGL"
         }
       ],
       "stale": false
@@ -3732,7 +3959,8 @@
           "weight": "0.30%",
           "weightPct": 0.305,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SMH"
         },
         {
           "id": "78392B206|STK|SH",
@@ -3746,7 +3974,8 @@
           "weight": "0.16%",
           "weightPct": 0.158,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SKHY"
         },
         {
           "id": "921908844|STK|SH",
@@ -3760,7 +3989,8 @@
           "weight": "0.13%",
           "weightPct": 0.125,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "VIG"
         },
         {
           "id": "433000106|STK|SH",
@@ -3774,7 +4004,8 @@
           "weight": "0.09%",
           "weightPct": 0.092,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "HIMS"
         },
         {
           "id": "464287739|STK|SH",
@@ -3788,7 +4019,8 @@
           "weight": "0.09%",
           "weightPct": 0.087,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "IYR"
         }
       ],
       "exits": [
@@ -3804,7 +4036,8 @@
           "weight": "1.08%",
           "weightPct": 1.084,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": ""
         },
         {
           "id": "78462F103|Put|SH",
@@ -3818,7 +4051,8 @@
           "weight": "0.30%",
           "weightPct": 0.296,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SPY"
         },
         {
           "id": "78462F103|Call|SH",
@@ -3832,7 +4066,8 @@
           "weight": "0.30%",
           "weightPct": 0.296,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SPY"
         },
         {
           "id": "464287655|Call|SH",
@@ -3846,7 +4081,8 @@
           "weight": "0.16%",
           "weightPct": 0.159,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "IWM"
         },
         {
           "id": "464287655|Put|SH",
@@ -3860,7 +4096,8 @@
           "weight": "0.16%",
           "weightPct": 0.159,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "IWM"
         }
       ],
       "topMoves": [
@@ -3879,7 +4116,8 @@
           "changePct": 94292.41,
           "action": "增持",
           "prevShares": 15800,
-          "shareDelta": 14898200
+          "shareDelta": 14898200,
+          "ticker": "NVO"
         },
         {
           "id": "74340W103|STK|SH",
@@ -3896,7 +4134,8 @@
           "changePct": 43112.79,
           "action": "增持",
           "prevShares": 3697,
-          "shareDelta": 1593880
+          "shareDelta": 1593880,
+          "ticker": "PLD"
         },
         {
           "id": "35137L105|STK|SH",
@@ -3913,7 +4152,8 @@
           "changePct": 9562.48,
           "action": "增持",
           "prevShares": 57601,
-          "shareDelta": 5508083
+          "shareDelta": 5508083,
+          "ticker": "FOXA"
         },
         {
           "id": "437076102|STK|SH",
@@ -3930,7 +4170,8 @@
           "changePct": 9240.65,
           "action": "增持",
           "prevShares": 13648,
-          "shareDelta": 1261164
+          "shareDelta": 1261164,
+          "ticker": "HD"
         },
         {
           "id": "189054109|STK|SH",
@@ -3947,7 +4188,8 @@
           "changePct": 6658.04,
           "action": "增持",
           "prevShares": 54374,
-          "shareDelta": 3620241
+          "shareDelta": 3620241,
+          "ticker": "CLX"
         }
       ],
       "topHoldings": [
@@ -3962,7 +4204,8 @@
           "valueLabel": "$2.4B",
           "weight": "1.69%",
           "weightPct": 1.687,
-          "rank": 1
+          "rank": 1,
+          "ticker": "NVDA"
         },
         {
           "id": "594918104|STK|SH",
@@ -3975,7 +4218,8 @@
           "valueLabel": "$1.8B",
           "weight": "1.25%",
           "weightPct": 1.252,
-          "rank": 2
+          "rank": 2,
+          "ticker": "MSFT"
         },
         {
           "id": "037833100|STK|SH",
@@ -3988,7 +4232,8 @@
           "valueLabel": "$1.4B",
           "weight": "0.95%",
           "weightPct": 0.953,
-          "rank": 3
+          "rank": 3,
+          "ticker": "AAPL"
         },
         {
           "id": "46625H100|STK|SH",
@@ -4001,7 +4246,8 @@
           "valueLabel": "$1.1B",
           "weight": "0.78%",
           "weightPct": 0.777,
-          "rank": 4
+          "rank": 4,
+          "ticker": "JPM"
         },
         {
           "id": "22160K105|STK|SH",
@@ -4014,7 +4260,8 @@
           "valueLabel": "$1.1B",
           "weight": "0.76%",
           "weightPct": 0.757,
-          "rank": 5
+          "rank": 5,
+          "ticker": "COST"
         }
       ],
       "stale": false
@@ -4052,7 +4299,8 @@
           "weight": "0.11%",
           "weightPct": 0.113,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SKHY"
         },
         {
           "id": "30233Q108|Call|SH",
@@ -4066,7 +4314,8 @@
           "weight": "0.11%",
           "weightPct": 0.111,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XOM"
         },
         {
           "id": "00214Q104|STK|SH",
@@ -4080,7 +4329,8 @@
           "weight": "0.10%",
           "weightPct": 0.099,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "ARKK"
         },
         {
           "id": "78392B206|Call|SH",
@@ -4094,7 +4344,8 @@
           "weight": "0.10%",
           "weightPct": 0.098,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "SKHY"
         },
         {
           "id": "30233Q108|Put|SH",
@@ -4108,7 +4359,8 @@
           "weight": "0.08%",
           "weightPct": 0.08,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XOM"
         }
       ],
       "exits": [
@@ -4124,7 +4376,8 @@
           "weight": "0.14%",
           "weightPct": 0.138,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "EAGBP"
         },
         {
           "id": "30231G102|Put|SH",
@@ -4138,7 +4391,8 @@
           "weight": "0.10%",
           "weightPct": 0.101,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "EXMOC"
         },
         {
           "id": "30231G102|Call|SH",
@@ -4152,7 +4406,8 @@
           "weight": "0.09%",
           "weightPct": 0.093,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "EXMOC"
         },
         {
           "id": "30231G102|STK|SH",
@@ -4166,7 +4421,8 @@
           "weight": "0.06%",
           "weightPct": 0.064,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "EXMOC"
         },
         {
           "id": "278768AB2|STK|PRN",
@@ -4180,7 +4436,8 @@
           "weight": "0.02%",
           "weightPct": 0.021,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": ""
         }
       ],
       "topMoves": [
@@ -4199,7 +4456,8 @@
           "changePct": 658.65,
           "action": "增持",
           "prevShares": 436890,
-          "shareDelta": 2877591
+          "shareDelta": 2877591,
+          "ticker": "SPY"
         },
         {
           "id": "22788C105|Call|SH",
@@ -4216,7 +4474,8 @@
           "changePct": 258.82,
           "action": "增持",
           "prevShares": 2615000,
-          "shareDelta": 6768200
+          "shareDelta": 6768200,
+          "ticker": "CRWD"
         },
         {
           "id": "922908363|Call|SH",
@@ -4233,7 +4492,8 @@
           "changePct": 233.42,
           "action": "增持",
           "prevShares": 937700,
-          "shareDelta": 2188800
+          "shareDelta": 2188800,
+          "ticker": "VOO"
         },
         {
           "id": "742718109|STK|SH",
@@ -4250,7 +4510,8 @@
           "changePct": 189.34,
           "action": "增持",
           "prevShares": 2905793,
-          "shareDelta": 5501929
+          "shareDelta": 5501929,
+          "ticker": "PG"
         },
         {
           "id": "57636Q104|STK|SH",
@@ -4267,7 +4528,8 @@
           "changePct": 160.66,
           "action": "增持",
           "prevShares": 1467770,
-          "shareDelta": 2358123
+          "shareDelta": 2358123,
+          "ticker": "MA"
         }
       ],
       "topHoldings": [
@@ -4282,7 +4544,8 @@
           "valueLabel": "$34.2B",
           "weight": "3.80%",
           "weightPct": 3.804,
-          "rank": 1
+          "rank": 1,
+          "ticker": "SPY"
         },
         {
           "id": "78462F103|Put|SH",
@@ -4295,7 +4558,8 @@
           "valueLabel": "$29.5B",
           "weight": "3.28%",
           "weightPct": 3.283,
-          "rank": 2
+          "rank": 2,
+          "ticker": "SPY"
         },
         {
           "id": "46090E103|Put|SH",
@@ -4308,7 +4572,8 @@
           "valueLabel": "$29.0B",
           "weight": "3.22%",
           "weightPct": 3.218,
-          "rank": 3
+          "rank": 3,
+          "ticker": "QQQ"
         },
         {
           "id": "46090E103|Call|SH",
@@ -4321,7 +4586,8 @@
           "valueLabel": "$19.6B",
           "weight": "2.18%",
           "weightPct": 2.182,
-          "rank": 4
+          "rank": 4,
+          "ticker": "QQQ"
         },
         {
           "id": "30303M102|Call|SH",
@@ -4334,7 +4600,8 @@
           "valueLabel": "$18.3B",
           "weight": "2.04%",
           "weightPct": 2.038,
-          "rank": 5
+          "rank": 5,
+          "ticker": "META"
         }
       ],
       "stale": false
@@ -4372,7 +4639,8 @@
           "weight": "1.32%",
           "weightPct": 1.323,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XLV"
         },
         {
           "id": "92189F106|Call|SH",
@@ -4386,7 +4654,8 @@
           "weight": "1.23%",
           "weightPct": 1.234,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "GDX"
         },
         {
           "id": "78464A631|Put|SH",
@@ -4400,7 +4669,8 @@
           "weight": "1.21%",
           "weightPct": 1.211,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XAR"
         },
         {
           "id": "30233Q108|Call|SH",
@@ -4414,7 +4684,8 @@
           "weight": "0.91%",
           "weightPct": 0.909,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XOM"
         },
         {
           "id": "166764100|Call|SH",
@@ -4428,7 +4699,8 @@
           "weight": "0.89%",
           "weightPct": 0.891,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "CVX"
         }
       ],
       "exits": [
@@ -4444,7 +4716,8 @@
           "weight": "0.45%",
           "weightPct": 0.448,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "SNPS"
         }
       ],
       "topMoves": [
@@ -4463,7 +4736,8 @@
           "changePct": 650.0,
           "action": "增持",
           "prevShares": 250000,
-          "shareDelta": 1625000
+          "shareDelta": 1625000,
+          "ticker": "IWM"
         },
         {
           "id": "92189F676|Put|SH",
@@ -4480,7 +4754,8 @@
           "changePct": 220.0,
           "action": "增持",
           "prevShares": 250000,
-          "shareDelta": 550000
+          "shareDelta": 550000,
+          "ticker": "SMH"
         },
         {
           "id": "46090E103|Put|SH",
@@ -4497,7 +4772,8 @@
           "changePct": 56.93,
           "action": "增持",
           "prevShares": 3480000,
-          "shareDelta": 1981200
+          "shareDelta": 1981200,
+          "ticker": "QQQ"
         },
         {
           "id": "464288810|Call|SH",
@@ -4514,7 +4790,8 @@
           "changePct": -50.0,
           "action": "减持",
           "prevShares": 1400000,
-          "shareDelta": -700000
+          "shareDelta": -700000,
+          "ticker": "IHI"
         },
         {
           "id": "464287515|Put|SH",
@@ -4531,7 +4808,8 @@
           "changePct": -47.94,
           "action": "减持",
           "prevShares": 15750000,
-          "shareDelta": -7550000
+          "shareDelta": -7550000,
+          "ticker": "IGV"
         }
       ],
       "topHoldings": [
@@ -4546,7 +4824,8 @@
           "valueLabel": "$4.9B",
           "weight": "17.16%",
           "weightPct": 17.162,
-          "rank": 1
+          "rank": 1,
+          "ticker": "PSX"
         },
         {
           "id": "89679M104|STK|SH",
@@ -4559,7 +4838,8 @@
           "valueLabel": "$4.1B",
           "weight": "14.33%",
           "weightPct": 14.335,
-          "rank": 2
+          "rank": 2,
+          "ticker": "TFPM"
         },
         {
           "id": "46090E103|Put|SH",
@@ -4572,7 +4852,8 @@
           "valueLabel": "$4.0B",
           "weight": "14.11%",
           "weightPct": 14.107,
-          "rank": 3
+          "rank": 3,
+          "ticker": "QQQ"
         },
         {
           "id": "867224107|STK|SH",
@@ -4585,7 +4866,8 @@
           "valueLabel": "$2.0B",
           "weight": "6.98%",
           "weightPct": 6.98,
-          "rank": 4
+          "rank": 4,
+          "ticker": "SU"
         },
         {
           "id": "42824C109|STK|SH",
@@ -4598,7 +4880,8 @@
           "valueLabel": "$1.7B",
           "weight": "6.02%",
           "weightPct": 6.024,
-          "rank": 5
+          "rank": 5,
+          "ticker": "HPE"
         }
       ],
       "stale": false
@@ -4636,7 +4919,8 @@
           "weight": "3.85%",
           "weightPct": 3.85,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XOP"
         },
         {
           "id": "464287432|Call|SH",
@@ -4650,7 +4934,8 @@
           "weight": "2.79%",
           "weightPct": 2.788,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "TLT"
         },
         {
           "id": "81369Y886|Call|SH",
@@ -4664,7 +4949,8 @@
           "weight": "2.52%",
           "weightPct": 2.524,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "XLU"
         },
         {
           "id": "98980GAD4|STK|PRN",
@@ -4678,7 +4964,8 @@
           "weight": "2.09%",
           "weightPct": 2.094,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": ""
         },
         {
           "id": "30212P303|Put|SH",
@@ -4692,7 +4979,8 @@
           "weight": "1.55%",
           "weightPct": 1.548,
           "change": "新建仓",
-          "action": "新建仓"
+          "action": "新建仓",
+          "ticker": "EXPE"
         }
       ],
       "exits": [
@@ -4708,7 +4996,8 @@
           "weight": "2.44%",
           "weightPct": 2.445,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "EAGBP"
         },
         {
           "id": "55024UAF6|STK|PRN",
@@ -4722,7 +5011,8 @@
           "weight": "1.46%",
           "weightPct": 1.465,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": ""
         },
         {
           "id": "86800U500|STK|SH",
@@ -4736,7 +5026,8 @@
           "weight": "1.37%",
           "weightPct": 1.369,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": ""
         },
         {
           "id": "26210CAD6|STK|PRN",
@@ -4750,7 +5041,8 @@
           "weight": "1.28%",
           "weightPct": 1.285,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": ""
         },
         {
           "id": "253868103|STK|SH",
@@ -4764,7 +5056,8 @@
           "weight": "1.19%",
           "weightPct": 1.19,
           "change": "-100%",
-          "action": "清仓"
+          "action": "清仓",
+          "ticker": "DLR"
         }
       ],
       "topMoves": [
@@ -4783,7 +5076,8 @@
           "changePct": 2730.0,
           "action": "增持",
           "prevShares": 100000,
-          "shareDelta": 2730000
+          "shareDelta": 2730000,
+          "ticker": "INTC"
         },
         {
           "id": "23804L103|STK|SH",
@@ -4800,7 +5094,8 @@
           "changePct": 2577.99,
           "action": "增持",
           "prevShares": 9662,
-          "shareDelta": 249085
+          "shareDelta": 249085,
+          "ticker": "DDOG"
         },
         {
           "id": "86771W105|STK|SH",
@@ -4817,7 +5112,8 @@
           "changePct": 1614.22,
           "action": "增持",
           "prevShares": 100000,
-          "shareDelta": 1614217
+          "shareDelta": 1614217,
+          "ticker": "RUN"
         },
         {
           "id": "82846H405|STK|SH",
@@ -4834,7 +5130,8 @@
           "changePct": 1505.3,
           "action": "增持",
           "prevShares": 49835,
-          "shareDelta": 750165
+          "shareDelta": 750165,
+          "ticker": "QXO"
         },
         {
           "id": "922280102|STK|SH",
@@ -4851,7 +5148,8 @@
           "changePct": 607.44,
           "action": "增持",
           "prevShares": 80000,
-          "shareDelta": 485951
+          "shareDelta": 485951,
+          "ticker": "VRNS"
         }
       ],
       "topHoldings": [
@@ -4866,7 +5164,8 @@
           "valueLabel": "$670M",
           "weight": "7.88%",
           "weightPct": 7.878,
-          "rank": 1
+          "rank": 1,
+          "ticker": "XLE"
         },
         {
           "id": "458140100|STK|SH",
@@ -4879,7 +5178,8 @@
           "valueLabel": "$340M",
           "weight": "4.00%",
           "weightPct": 3.999,
-          "rank": 2
+          "rank": 2,
+          "ticker": "INTC"
         },
         {
           "id": "78468R556|Put|SH",
@@ -4892,7 +5192,8 @@
           "valueLabel": "$328M",
           "weight": "3.85%",
           "weightPct": 3.85,
-          "rank": 3
+          "rank": 3,
+          "ticker": "XOP"
         },
         {
           "id": "023135106|STK|SH",
@@ -4905,7 +5206,8 @@
           "valueLabel": "$263M",
           "weight": "3.09%",
           "weightPct": 3.09,
-          "rank": 4
+          "rank": 4,
+          "ticker": "AMZN"
         },
         {
           "id": "874039100|STK|SH",
@@ -4918,7 +5220,8 @@
           "valueLabel": "$250M",
           "weight": "2.94%",
           "weightPct": 2.943,
-          "rank": 5
+          "rank": 5,
+          "ticker": "TSM"
         }
       ],
       "stale": false

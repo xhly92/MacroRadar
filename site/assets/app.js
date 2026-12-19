@@ -406,13 +406,24 @@
   function instRow(it, opts) {
     opts = opts || {};
     var changeCls = opts.changeCls || 'text-emerald-600 dark:text-emerald-400';
+    var ticker = it.ticker || '';
+    var titleAttr = esc(it.issuer + ' · CUSIP ' + it.cusip);
+    var main;
+    var sub;
+    if (ticker) {
+      // 有股票代码时：代码为主（等宽加粗），公司名副标题展示（悬停可见 CUSIP）
+      main = '<span class="font-mono text-sm font-bold text-slate-900 dark:text-white leading-none" title="' + titleAttr + '">' + esc(ticker) + '</span>';
+      sub = '<div class="text-[11px] text-slate-500 dark:text-slate-400 mt-1 leading-snug">' + esc(it.issuer) + '</div>';
+    } else {
+      // 未映射到美股代码（私募、可转债等）：退回公司名 + CUSIP
+      main = '<span class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + esc(it.issuer) + '</span>';
+      sub = '<div class="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">CUSIP ' + esc(it.cusip) + '</div>';
+    }
     return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start justify-between gap-2">' +
       '<div class="min-w-0">' +
-      '<div class="flex items-center gap-1.5 flex-wrap">' +
-      '<span class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + esc(it.issuer) + '</span>' +
+      '<div class="flex items-center gap-1.5 flex-wrap">' + main +
       '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ' + instTypeBadge(it.type) + '">' + esc(it.type) + '</span>' +
-      '</div>' +
-      '<div class="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">CUSIP ' + esc(it.cusip) + '</div>' +
+      '</div>' + sub +
       '</div>' +
       '<div class="text-right tabular-nums shrink-0">' +
       '<div class="text-xs font-semibold ' + changeCls + '">' + esc(it.change) + '</div>' +
@@ -493,9 +504,14 @@
         '<span class="text-[11px] text-slate-400 tabular-nums">按季末市值排序 · 合计占组合 ' + topSum.toFixed(1) + '%</span></div>' +
         '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">' +
         tops.map(function (it) {
+          var tickerHtml = it.ticker
+            ? '<span class="font-mono text-sm font-bold text-slate-900 dark:text-white leading-none" title="' + esc(it.issuer + ' · CUSIP ' + it.cusip) + '">' + esc(it.ticker) + '</span>'
+            : '';
+          var nameCls = it.ticker ? 'text-[11px] text-slate-500 dark:text-slate-400 truncate' : 'text-xs font-semibold text-slate-800 dark:text-slate-100';
           return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">' +
             '<div class="flex items-center justify-between text-[10px] text-slate-400 font-mono"><span>#' + esc(it.rank) + '</span><span>' + esc(it.valueLabel) + '</span></div>' +
-            '<div class="mt-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + esc(it.issuer) + '</div>' +
+            '<div class="mt-1.5 flex items-baseline gap-1.5 min-w-0">' + tickerHtml +
+            '<span class="' + nameCls + ' leading-snug">' + esc(it.issuer) + '</span></div>' +
             '<div class="mt-2 flex items-center justify-between gap-2">' +
             '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium ' + instTypeBadge(it.type) + '">' + esc(it.type) + '</span>' +
             '<span class="text-base font-bold tabular-nums text-slate-900 dark:text-white">' + esc(it.weight) + '</span>' +

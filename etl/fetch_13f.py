@@ -33,6 +33,8 @@ import requests
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_OUT = ROOT / "site" / "data" / "13f.json"
 CACHE_DIR = ROOT / "etl" / ".cache" / "sec"
+TICKER_MAP_PATH = ROOT / "etl" / "data" / "cusip_ticker_map.json"
+OPENFIGI_URL = "https://api.openfigi.com/v3/mapping"
 CST = timezone(timedelta(hours=8))
 
 SEC_UA = os.environ.get("SEC_USER_AGENT", "MacroRadar Research xhly92@gmail.com")
@@ -65,7 +67,30 @@ INSTITUTIONS: list[dict[str, str]] = [
     {"id": "soros", "name": "索罗斯基金管理 (Soros Fund Management)", "shortName": "索罗斯 (Soros)", "cik": "0001029160"},
 ]
 
-# 全大写英文名转可读形式时的缩写保留表
+# OpenFIGI 免费接口对部分非美国注册地 CUSIP 返回 No identifier found，用人工核对的已知美股代码兜底
+MANUAL_TICKERS: dict[str, str] = {
+    "G25457105": "CRDO",   # Credo Technology Group
+    "G8068L108": "SN",     # SharkNinja
+    "G9572D103": "BULL",   # Webull
+    "G66721104": "NCLH",   # Norwegian Cruise Line Holdings
+    "G61188127": "LBTYA",  # Liberty Global Class A
+    "G0750C108": "AXTA",   # Axalta Coating Systems
+    "G4412G101": "HLF",    # Herbalife
+    "G7997R103": "STX",    # Seagate Technology
+    "N4732M103": "JBS",    # JBS N.V.
+    "Y2573F102": "FLEX",   # Flex Ltd
+    "G25508105": "CRH",    # CRH plc
+    "G51502105": "JCI",    # Johnson Controls International
+    "H1467J104": "CB",     # Chubb Limited
+    "G54950103": "LIN",    # Linde plc
+    "N3167Y103": "RACE",   # Ferrari N.V.
+    "L8681T102": "SPOT",   # Spotify Technology S.A.
+}
+TICKER_RE = re.compile(r"^[A-Z][A-Z0-9.\-]{0,5}$")
+
+
+def _has_letters(s: str) -> bool:
+    return any(ch.isalpha() for ch in s)
 ACRONYMS = {
     "IBM", "AT&T", "AI", "AMD", "ARM", "ASML", "BP", "BTC", "CVS", "ETF", "GE", "GM", "HP",
     "HSBC", "PDD", "S&P", "SAP", "TD", "TSMC", "UPS", "US", "USA", "ADR", "REIT", "LP",
@@ -130,6 +155,109 @@ def write_cache_json(name: str, data: Any) -> None:
     tmp = path.with_name(path.name + ".tmp")
     tmp.write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     os.replace(tmp, path)
+
+
+# ==================== CUSIP → 股票代码（OpenFIGI） ====================
+def load_ticker_map() -> dict[str, str]:
+    if not TICKER_MAP_PATH.exists():
+        return {}
+    try:
+        raw = json.loads(TICKER_MAP_PATH.read_text(encoding="utf-8"))
+        return {str(k).upper(): str(v).strip() for k, v in raw.items() if v}
+    except Exception:  # noqa: BLE001
+        return {}
+
+
+def save_ticker_map(mapping: dict[str, str]) -> None:
+    TICKER_MAP_PATH.parent.mkdir(parents=True, exist_ok=True)
+    tmp = TICKER_MAP_PATH.with_name(TICKER_MAP_PATH.name + ".tmp")
+    tmp.write_text(json.dumps(dict(sorted(mapping.items())), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    os.replace(tmp, TICKER_MAP_PATH)
+
+
+def _clean_ticker(raw: str | None) -> str:
+    tick = (raw or "").strip().rstrip("*").strip()
+    if not tick:
+        return ""
+    return tick.replace("/", ".").upper()
+
+
+def _pick_ticker(entries: list[dict[str, Any]] | None) -> str:
+    """选择最像美股主上市代码的 ticker：优先 exchCode=US；其次带 '*' 的美股代码；最后短代码（排除债券描述）。"""
+    entries = entries or []
+    for e in entries:
+        if e.get("exchCode") == "US":
+            tick = _clean_ticker(e.get("ticker"))
+            if tick and TICKER_RE.fullmatch(tick):
+                return tick
+    starred: list[str] = []
+    for e in entries:
+        raw = (e.get("ticker") or "").strip()
+        if raw.endswith("*"):
+            tick = _clean_ticker(raw)
+            if TICKER_RE.fullmatch(tick) and tick not in starred:
+                starred.append(tick)
+    if starred:
+        return starred[0]
+    for e in entries:
+        if e.get("marketSector") not in (None, "", "Equity"):
+            continue
+        tick = _clean_ticker(e.get("ticker"))
+        if TICKER_RE.fullmatch(tick) and _has_letters(tick):
+            return tick
+    return ""
+
+
+def resolve_tickers(cusips: list[str]) -> dict[str, str]:
+    """批量查 OpenFIGI 并合并进持久化映射表；仅查询未知 CUSIP（无 Key 时 10 条/请求、25 请求/分钟）。"""
+    mapping = load_ticker_map()
+    changed = False
+    for c, t in MANUAL_TICKERS.items():
+        if mapping.get(c) != t:
+            mapping[c] = t
+            changed = True
+    missing: list[str] = []
+    for c in cusips:
+        cc = (c or "").upper()
+        if cc and cc not in mapping and cc not in missing:
+            missing.append(cc)
+    if missing:
+        last_err: Exception | None = None
+        for start in range(0, len(missing), 10):
+            batch = missing[start:start + 10]
+            payload = [{"idType": "ID_CUSIP", "idValue": c} for c in batch]
+            for attempt in range(3):
+                try:
+                    _throttle()
+                    resp = _session.post(
+                        OPENFIGI_URL, json=payload, timeout=40,
+                        headers={"User-Agent": SEC_UA, "Content-Type": "application/json"},
+                    )
+                    if resp.status_code == 429:
+                        time.sleep(8 + attempt * 5)
+                        continue
+                    if resp.status_code != 200:
+                        raise RuntimeError(f"OpenFIGI HTTP {resp.status_code}: {resp.text[:120]}")
+                    results = resp.json()
+                    for c, item in zip(batch, results):
+                        tick = _pick_ticker(item.get("data") if isinstance(item, dict) else None)
+                        if tick:
+                            mapping[c] = tick
+                            changed = True
+                    last_err = None
+                    break
+                except Exception as exc:  # noqa: BLE001
+                    last_err = exc
+                    time.sleep(2 + attempt * 3)
+            if last_err is not None:
+                print(f"[warn] OpenFIGI 批量映射失败（{len(batch)} 个 CUSIP）：{last_err}", file=sys.stderr)
+            if start + 10 < len(missing):
+                time.sleep(2.6)  # ≤ 25 请求/分钟
+    if changed:
+        save_ticker_map(mapping)
+    hit = sum(1 for c in cusips if mapping.get((c or "").upper()))
+    print(f"[ticker] CUSIP→Ticker 已解析 {hit}/{len(cusips)}（缓存 {TICKER_MAP_PATH.relative_to(ROOT)}）")
+    return mapping
 
 
 # ==================== EDGAR 读取 ====================
@@ -568,6 +696,25 @@ def run(out_path: Path, only: list[str] | None = None) -> int:
     if len(ordered) < required:
         print(f"[error] 可用机构仅 {len(ordered)} 家（<{required}），放弃写入以保留上一次 13f.json。", file=sys.stderr)
         return 1
+
+    # 展示列表补充股票代码（CUSIP → Ticker，OpenFIGI；结果持久化到 etl/data/cusip_ticker_map.json）
+    needed: list[str] = []
+    for v in ordered.values():
+        for field in ("newBuys", "exits", "topMoves", "topHoldings"):
+            for it in v.get(field) or []:
+                if it.get("type") == "债/本金":
+                    continue
+                cusip = (it.get("cusip") or "").upper()
+                if cusip and cusip not in needed:
+                    needed.append(cusip)
+    ticker_map = resolve_tickers(needed)
+    for v in ordered.values():
+        for field in ("newBuys", "exits", "topMoves", "topHoldings"):
+            for it in v.get(field) or []:
+                if it.get("type") == "债/本金":
+                    it["ticker"] = ""
+                else:
+                    it["ticker"] = ticker_map.get((it.get("cusip") or "").upper(), "")
 
     now = datetime.now(CST)
     report_periods = [v["reportDate"] for v in ordered.values() if v.get("reportDate")]

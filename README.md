@@ -37,6 +37,7 @@ MacroRadar/
 ├─ etl/
 │  ├─ fetch_macro.py            # 宏观：FRED + Shiller 抓取 + 分位 + 规则解读
 │  ├─ fetch_13f.py              # V2.0：SEC EDGAR 13F 抓取、聚合与季度对比
+│  ├─ data/cusip_ticker_map.json # CUSIP→美股代码映射缓存（OpenFIGI + 人工兜底）
 │  ├─ sample_macro.json         # 演示数据源（12 指标快照）
 │  └─ requirements.txt
 ├─ .github/workflows/update-data.yml   # 每天北京时间 08:00 / 22:00 抓数 + 提交 + 部署 GitHub Pages
@@ -118,6 +119,7 @@ python etl/fetch_macro.py
 - 期间与修正案：自动取最近两个报告期的 `13F-HR`；同一报告期有 `13F-HR/A` 修正案时取最新申报。
 - 聚合口径：同一证券按 `(CUSIP, putCall, SH/PRN)` 合并（同一发行人多条 manager 行会合计）；`value` 自动识别千美元 / 美元两种填报口径（按 `value/shares` 的典型股价量级判断，Baupost、Duquesne 等旧式千美元申报自动 ×1000）。
 - 输出字段：AUM 与环比、持仓项数、新建仓（按市值 Top 5，另保留权重 ≥2% 的超大新仓）、清仓（按上季市值 Top 5）、大幅加减仓 Top 5（优先上季或本期权重 ≥0.10% 的持仓、按股数变动百分比排序）、前五大重仓、规则化摘要与 SEC 原始申报链接。
+- 股票代码映射：13F 原始表只有 CUSIP，脚本把展示列表（新建仓 / 清仓 / Top 5 调仓 / 前五大重仓）涉及的 CUSIP 通过 OpenFIGI `v3/mapping` 批量映射为美股 ticker（无 Key 时 10 条/请求、限速 25 请求/分钟，结果持久化到 `etl/data/cusip_ticker_map.json` 并随仓库提交，后续仅查询新增 CUSIP）。OpenFIGI 免费接口不覆盖的非美国注册地 CUSIP 由 `MANUAL_TICKERS` 人工兜底（如 CRDO/SN/SPOT/STX 等）；债券 / 可转债与未上市公司（如 Bending Spoons）不强行映射，界面回退显示公司名 + CUSIP。
 - 熔断与控频：单家机构失败时沿用 `13f.json` 中上次记录并标 `stale`；可用机构少于 12 家或首次全部失败则不覆盖旧文件、非零退出。请求间隔默认 0.25s（SEC 上限 10 次/秒），User-Agent 通过 `SEC_USER_AGENT` 配置（默认内置可联系邮箱）。
 - 本地缓存：`etl/.cache/sec/`（submissions 缓存 6 小时，申报索引 / 聚合持仓永久，CI 每次全新环境）。
 
