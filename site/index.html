@@ -120,13 +120,13 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
         </svg>
         <div class="text-xs sm:text-sm text-rose-800 dark:text-rose-200 leading-relaxed">
-          <span class="font-semibold">披露口径提示：</span>13F 仅披露美股多头与部分期权，存在最高 45 天滞后，不含空头与非美资产。本页为 V2.0 规划占位，当前展示为演示数据，正式版将基于 SEC EDGAR 官方接口自动生成。
+          <span class="font-semibold">披露口径提示：</span>13F 仅披露美股多头与部分期权，存在最高 45 天滞后，不含空头与非美资产。本页自动抓取 SEC EDGAR 13F-HR 原始申报，对比最近两个季度（含 13F-HR/A 修正案），每日随数据工作流更新。
         </div>
       </div>
       <!-- 机构切换标签 -->
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div id="inst-tabs" class="flex flex-wrap items-center gap-2"></div>
-        <div class="text-xs text-slate-500 dark:text-slate-400 tabular-nums">来源：SEC EDGAR 13F-HR（V2.0 · 演示）</div>
+        <div id="inst-meta-label" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums sm:text-right">来源：SEC EDGAR 13F-HR</div>
       </div>
       <!-- 13F 异动内容区（由 JS 渲染） -->
       <div id="inst-content-container" class="space-y-6"></div>
@@ -137,16 +137,17 @@
       <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
-            <h2 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">AI 算力与应用产业链 · 瓶颈与定价权图谱</h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">点击下方任意产业链环节，查看核心卡脖子瓶颈、关键前瞻追踪指标与代表观察标的</p>
+            <h2 id="ai-title" class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">AI 算力与应用产业链 · 瓶颈与定价权图谱</h2>
+            <p id="ai-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">点击下方任意产业链环节，查看核心卡脖子瓶颈、关键前瞻追踪指标与代表观察标的</p>
           </div>
-          <span class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto">V3.0 规划 · 静态 JSON 维护</span>
+          <span id="ai-meta-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto whitespace-nowrap">V3.0 · 结构化静态维护</span>
         </div>
         <!-- 产业链节点 -->
         <div id="ai-nodes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"></div>
       </div>
       <!-- 选中节点详情展开面板 -->
       <div id="ai-detail-panel" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm"></div>
+      <p id="ai-meta-note" class="text-[11px] text-slate-400 dark:text-slate-500 px-1"></p>
     </section>
   </main>
 

@@ -12,6 +12,7 @@ on:
       - 'etl/**'
       - 'site/index.html'
       - 'site/assets/**'
+      - 'site/data/extras.js'
       - '.github/workflows/update-data.yml'
       - 'README.md'
 
@@ -27,7 +28,7 @@ concurrency:
 jobs:
   update-data:
     runs-on: ubuntu-latest
-    timeout-minutes: 16
+    timeout-minutes: 22
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -48,6 +49,12 @@ jobs:
           FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
         run: python -u etl/fetch_macro.py
 
+      # SEC EDGAR 13F-HR：抓取 17 家重点机构最近两期持仓并对比（单家失败沿用上次 13f.json）
+      - name: Fetch SEC EDGAR 13F holdings
+        env:
+          SEC_USER_AGENT: MacroRadar Research xhly92@gmail.com
+        run: python -u etl/fetch_13f.py
+
       - name: Validate generated data
         run: |
           python - <<'PY'
@@ -57,13 +64,17 @@ jobs:
           n = sum(len(s['items']) for s in d['sections'])
           assert n == 12, f'expected 12 indicators, got {n}'
           print('macro.json OK:', d['meta']['updatedLabel'], 'failed:', d['meta'].get('failed'))
+          f = json.load(open('site/data/13f.json', encoding='utf-8'))
+          assert f['meta']['mode'] == 'live', f['meta']
+          assert len(f['institutions']) >= 12, len(f['institutions'])
+          print('13f.json OK:', f['meta']['updatedLabel'], 'institutions:', len(f['institutions']), 'failed:', f['meta'].get('failed'))
           PY
 
       - name: Commit updated data
         run: |
           git config user.name "macroRadar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add site/data/macro.json site/data/daily_brief.txt
+          git add site/data/macro.json site/data/daily_brief.txt site/data/13f.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

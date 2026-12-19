@@ -86,3 +86,15 @@ body {
 .border-white\/10 { border-color: rgb(255 255 255 / 0.1); }
 .hover\:text-indigo-600:hover { color: #4f46e5; }
 .dark .dark\:hover\:text-indigo-400:hover { color: #818cf8; }
+
+/* V2/V3 新增工具类（参考页预编译样式未包含） */
+.gap-x-2\.5 { column-gap: 0.625rem; }
+.gap-y-1 { row-gap: 0.25rem; }
+.ml-3\.5 { margin-left: 0.875rem; }
+@media (min-width: 1024px) {
+  .lg\:grid-cols-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+  .lg\:col-span-3 { grid-column: span 3 / span 3; }
+  .lg\:col-span-4 { grid-column: span 4 / span 4; }
+  .lg\:col-span-5 { grid-column: span 5 / span 5; }
+}

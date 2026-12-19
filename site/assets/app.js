@@ -4,7 +4,7 @@
 
   // ==================== 0. 常量与工具 ====================
   var boot = window.__MACRORADAR_BOOTSTRAP__ || {};
-  var extras = window.__MACRORADAR_EXTRAS__ || { institutions: {}, aiChain: [] };
+  var extras = window.__MACRORADAR_EXTRAS__ || { aiMeta: {}, aiChain: [] };
 
   var STATUS = {
     green: {
@@ -57,6 +57,7 @@
 
   var state = {
     macro: null,
+    inst13f: null,
     filter: 'all',
     tab: 'macro',
     inst: null,
@@ -363,84 +364,164 @@
     modal.classList.remove('flex');
   }
 
-  // ==================== 5. 13F 机构异动（V2.0 占位） ====================
+  // ==================== 5. 13F 机构异动（V2.0 · SEC EDGAR 实时抓取） ====================
+  function instBook() {
+    return (state.inst13f && state.inst13f.institutions) || {};
+  }
+
+  function instTypeBadge(t) {
+    if (t === 'Call期权') return 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300';
+    if (t === 'Put期权') return 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300';
+    return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+  }
+
+  function renderInstMeta() {
+    var el = byId('inst-meta-label');
+    if (!el) return;
+    var meta = (state.inst13f && state.inst13f.meta) || {};
+    if (!state.inst13f) { el.textContent = '来源：SEC EDGAR 13F-HR'; return; }
+    var label = '报告期 ' + (meta.reportPeriod || '—') + ' · 申报截至 ' + (meta.filedThrough || '—') + ' · 更新于 ' + (meta.updatedLabel || '—');
+    if (meta.failed && meta.failed.length) label += ' · 沿用旧值 ' + meta.failed.length + ' 家';
+    el.textContent = label;
+  }
+
   function renderInstTabs() {
-    var inst = extras.institutions || {};
-    byId('inst-tabs').innerHTML = Object.keys(inst).map(function (key) {
+    var inst = instBook();
+    var keys = Object.keys(inst);
+    if (!keys.length) { byId('inst-tabs').innerHTML = ''; return; }
+    if (!state.inst || !inst[state.inst]) state.inst = keys[0];
+    byId('inst-tabs').innerHTML = keys.map(function (key) {
       var active = state.inst === key;
-      return '<button data-inst="' + esc(key) + '" class="inst-btn px-4 py-2 rounded-xl text-sm font-medium transition-all ' +
+      return '<button data-inst="' + esc(key) + '" class="inst-btn px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition-all inline-flex items-center gap-1.5 ' +
         (active
           ? 'bg-slate-900 text-white dark:bg-indigo-600 shadow-sm'
           : 'bg-white dark:bg-card-dark text-slate-700 dark:text-slate-300 border border-slate-200 dark:border-slate-800 hover:border-slate-300') +
-        '">' + esc(inst[key].shortName || inst[key].name) + '</button>';
+        '">' + esc(inst[key].shortName || inst[key].name) +
+        (inst[key].stale ? '<span class="w-1.5 h-1.5 rounded-full bg-amber-400" title="本次抓取失败，沿用上一期数据"></span>' : '') +
+        '</button>';
     }).join('');
+    renderInstMeta();
+  }
+
+  function instRow(it, opts) {
+    opts = opts || {};
+    var changeCls = opts.changeCls || 'text-emerald-600 dark:text-emerald-400';
+    return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-start justify-between gap-2">' +
+      '<div class="min-w-0">' +
+      '<div class="flex items-center gap-1.5 flex-wrap">' +
+      '<span class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + esc(it.issuer) + '</span>' +
+      '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium shrink-0 ' + instTypeBadge(it.type) + '">' + esc(it.type) + '</span>' +
+      '</div>' +
+      '<div class="text-[10px] font-mono text-slate-400 dark:text-slate-500 mt-0.5">CUSIP ' + esc(it.cusip) + '</div>' +
+      '</div>' +
+      '<div class="text-right tabular-nums shrink-0">' +
+      '<div class="text-xs font-semibold ' + changeCls + '">' + esc(it.change) + '</div>' +
+      '<div class="text-[11px] text-slate-400">' + esc(opts.note || ('占比 ' + it.weight)) + '</div>' +
+      '</div></div>';
+  }
+
+  function listCard(title, dotCls, badgeCls, count, items, renderItem, emptyText) {
+    return '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">' +
+      '<div class="flex items-center justify-between mb-3.5 gap-2">' +
+      '<span class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><span class="w-2 h-2 rounded-full ' + dotCls + '"></span>' + esc(title) + '</span>' +
+      '<span class="text-[11px] px-2 py-0.5 rounded-full font-medium ' + badgeCls + ' whitespace-nowrap">' + esc(count) + '</span></div>' +
+      '<div class="space-y-2.5">' +
+      (items.length ? items.map(renderItem).join('') : '<div class="p-3 text-xs text-slate-400 dark:text-slate-500">' + esc(emptyText) + '</div>') +
+      '</div></div>';
   }
 
   function renderInstitution(instKey) {
-    var inst = extras.institutions || {};
-    var data = inst[instKey] || inst[Object.keys(inst)[0]];
-    if (!data) return;
-    state.inst = instKey;
-
-    function typeBadge(t) {
-      if (t === 'Call期权') return 'bg-indigo-50 text-indigo-700 dark:bg-indigo-500/15 dark:text-indigo-300';
-      if (t === 'Put期权') return 'bg-purple-50 text-purple-700 dark:bg-purple-500/15 dark:text-purple-300';
-      return 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+    var inst = instBook();
+    var keys = Object.keys(inst);
+    var data = inst[instKey] || inst[keys[0]];
+    if (!data) {
+      byId('inst-content-container').innerHTML =
+        '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">13F 数据尚未生成或加载失败：请通过本地服务器或线上地址访问，或运行 <code class="font-mono text-xs">python etl/fetch_13f.py</code> 后刷新。</div>';
+      return;
     }
+    state.inst = data.id;
 
-    var html = '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">' +
-      '<div><h3 class="text-base font-semibold text-slate-900 dark:text-white">' + esc(data.name) + '</h3>' +
-      '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">' + esc(data.summary) + '</p></div>' +
-      '<div class="shrink-0 sm:text-right"><div class="text-[11px] text-slate-400">披露美股多头总市值（演示）</div>' +
-      '<div class="text-xl font-bold tabular-nums text-slate-900 dark:text-white">' + esc(data.aum) + '</div></div>' +
+    var aumChg = data.aumChangePct;
+    var aumSub = (aumChg === null || aumChg === undefined)
+      ? '较上季 —'
+      : '较上季 ' + (aumChg >= 0 ? '+' : '') + Number(aumChg).toFixed(1) + '%';
+
+    var moves = (data.topMoves || []).map(function (it) {
+      return instRow(it, {
+        changeCls: String(it.change).charAt(0) === '+' ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400',
+        note: '仓位 ' + it.weight
+      });
+    });
+
+    var html = '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-4">' +
+      '<div class="min-w-0">' +
+      '<div class="flex flex-wrap items-center gap-2">' +
+      '<h3 class="text-base font-semibold text-slate-900 dark:text-white">' + esc(data.name) + '</h3>' +
+      '<span class="text-[10px] font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">' + esc(data.quarter) + ' · 截至 ' + esc(data.reportDate) + '</span>' +
+      (data.stale ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300">沿用上期</span>' : '') +
       '</div>' +
-      '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4">' +
-      '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">' +
-      '<div class="flex items-center justify-between mb-3.5">' +
-      '<span class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><span class="w-2 h-2 rounded-full bg-emerald-500"></span>新建仓 (New)</span>' +
-      '<span class="text-[11px] px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300 font-medium">' + (data.newBuys || []).length + ' 笔</span></div>' +
-      '<div class="space-y-2.5">' + (data.newBuys || []).map(function (it) {
-        return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between">' +
-          '<div><div class="flex items-center gap-2"><span class="font-mono font-bold text-sm text-slate-900 dark:text-white">' + esc(it.ticker) + '</span>' +
-          '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium ' + typeBadge(it.type) + '">' + esc(it.type) + '</span></div>' +
-          '<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">' + esc(it.company) + '</div></div>' +
-          '<div class="text-right tabular-nums"><div class="text-xs font-semibold text-emerald-600 dark:text-emerald-400">' + esc(it.change) + '</div>' +
-          '<div class="text-[11px] text-slate-400">占比 ' + esc(it.weight) + '</div></div></div>';
-      }).join('') + '</div></div>' +
-      '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">' +
-      '<div class="flex items-center justify-between mb-3.5">' +
-      '<span class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><span class="w-2 h-2 rounded-full bg-rose-500"></span>清仓 (Sold Out)</span>' +
-      '<span class="text-[11px] px-2 py-0.5 rounded-full bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300 font-medium">' + (data.exits || []).length + ' 笔</span></div>' +
-      '<div class="space-y-2.5">' + (data.exits || []).map(function (it) {
-        return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between">' +
-          '<div><div class="flex items-center gap-2"><span class="font-mono font-bold text-sm text-slate-900 dark:text-white">' + esc(it.ticker) + '</span>' +
-          '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium ' + typeBadge(it.type) + '">' + esc(it.type) + '</span></div>' +
-          '<div class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">' + esc(it.company) + '</div></div>' +
-          '<div class="text-right tabular-nums"><div class="text-xs font-semibold text-rose-600 dark:text-rose-400">' + esc(it.change) + '</div>' +
-          '<div class="text-[11px] text-slate-400">已清仓</div></div></div>';
-      }).join('') + '</div></div>' +
-      '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm lg:col-span-1">' +
-      '<div class="flex items-center justify-between mb-3.5">' +
-      '<span class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>大幅加减仓 Top 5</span>' +
-      '<span class="text-[11px] text-slate-400">按股数变动</span></div>' +
-      '<div class="space-y-2">' + (data.topMoves || []).map(function (it) {
-        var isAdd = String(it.change).charAt(0) === '+';
-        return '<div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 flex items-center justify-between">' +
-          '<div class="flex items-center gap-2"><span class="font-mono font-bold text-xs text-slate-900 dark:text-white w-12">' + esc(it.ticker) + '</span>' +
-          '<div><div class="text-xs font-medium text-slate-700 dark:text-slate-200">' + esc(it.company) + '</div>' +
-          '<span class="text-[10px] px-1.5 rounded font-medium ' + typeBadge(it.type) + '">' + esc(it.type) + '</span></div></div>' +
-          '<div class="text-right tabular-nums"><div class="text-xs font-semibold ' + (isAdd ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400') + '">' + esc(it.change) + '</div>' +
-          '<div class="text-[10px] text-slate-400">仓位 ' + esc(it.weight) + '</div></div></div>';
-      }).join('') + '</div></div></div>';
+      '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1.5 leading-relaxed">' + esc(data.summary) + '</p>' +
+      '<div class="flex flex-wrap items-center gap-x-2.5 gap-y-1 mt-2 text-[11px] text-slate-400 dark:text-slate-500 tabular-nums">' +
+      '<span>持仓 ' + Number(data.holdingsCount || 0).toLocaleString('en-US') + ' 项</span><span>·</span>' +
+      '<span>申报日 ' + esc(data.filedDate || '—') + '（' + esc(data.filingForm || '13F-HR') + '）</span><span>·</span>' +
+      '<a href="' + esc(data.sourceUrl || '#') + '" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">SEC 原始申报 ↗</a>' +
+      '</div></div>' +
+      '<div class="shrink-0 sm:text-right">' +
+      '<div class="text-[11px] text-slate-400">披露美股多头总市值（含期权）</div>' +
+      '<div class="text-2xl font-bold tabular-nums text-slate-900 dark:text-white">' + esc(data.aum) + '</div>' +
+      '<div class="text-[11px] text-slate-500 dark:text-slate-400 tabular-nums mt-0.5">' + esc(aumSub) + '</div>' +
+      '</div></div>';
+
+    html += '<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 items-start">' +
+      listCard('新建仓 (New)', 'bg-emerald-500', 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300',
+        (data.newCount !== undefined ? data.newCount : (data.newBuys || []).length) + ' 笔',
+        data.newBuys || [], function (it) { return instRow(it); }, '本季无新建仓') +
+      listCard('清仓 (Sold Out)', 'bg-rose-500', 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300',
+        (data.exitCount !== undefined ? data.exitCount : (data.exits || []).length) + ' 笔',
+        data.exits || [], function (it) { return instRow(it, { changeCls: 'text-rose-600 dark:text-rose-400', note: '上季占比 ' + it.weight }); }, '本季无清仓') +
+      listCard('大幅加减仓 Top 5', 'bg-indigo-500', 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400',
+        '按股数变动',
+        data.topMoves || [], function (it, i) { return moves[i]; }, '本季无符合条件的调仓') +
+      '</div>';
+
+    var tops = data.topHoldings || [];
+    if (tops.length) {
+      var topSum = tops.reduce(function (acc, it) { return acc + (Number(it.weightPct) || 0); }, 0);
+      html += '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2 mb-3.5">' +
+        '<span class="inline-flex items-center gap-1.5 text-sm font-semibold text-slate-900 dark:text-white"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>前五大重仓（' + esc(data.quarter) + '）</span>' +
+        '<span class="text-[11px] text-slate-400 tabular-nums">按季末市值排序 · 合计占组合 ' + topSum.toFixed(1) + '%</span></div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">' +
+        tops.map(function (it) {
+          return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">' +
+            '<div class="flex items-center justify-between text-[10px] text-slate-400 font-mono"><span>#' + esc(it.rank) + '</span><span>' + esc(it.valueLabel) + '</span></div>' +
+            '<div class="mt-1.5 text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + esc(it.issuer) + '</div>' +
+            '<div class="mt-2 flex items-center justify-between gap-2">' +
+            '<span class="text-[10px] px-1.5 py-0.5 rounded font-medium ' + instTypeBadge(it.type) + '">' + esc(it.type) + '</span>' +
+            '<span class="text-base font-bold tabular-nums text-slate-900 dark:text-white">' + esc(it.weight) + '</span>' +
+            '</div></div>';
+        }).join('') +
+        '</div></div>';
+    }
 
     byId('inst-content-container').innerHTML = html;
     renderInstTabs();
   }
 
-  // ==================== 6. AI 产业链图谱（V3.0 占位） ====================
+  // ==================== 6. AI 产业链图谱（V3.0 · 结构化静态数据） ====================
   function renderAiChain() {
     var nodes = extras.aiChain || [];
-    if (!nodes.length) return;
+    var meta = extras.aiMeta || {};
+    if (byId('ai-title') && meta.title) byId('ai-title').textContent = meta.title;
+    if (byId('ai-subtitle') && meta.subtitle) byId('ai-subtitle').textContent = meta.subtitle;
+    if (byId('ai-meta-badge')) byId('ai-meta-badge').textContent = meta.badge || 'V3.0 · 结构化静态维护';
+    if (byId('ai-meta-note')) {
+      byId('ai-meta-note').textContent = [meta.note || '', meta.updatedLabel ? '数据维护：' + meta.updatedLabel : ''].filter(Boolean).join(' · ');
+    }
+    if (!nodes.length) {
+      byId('ai-detail-panel').innerHTML = '<div class="text-sm text-slate-500 p-4">AI 产业链数据未加载</div>';
+      return;
+    }
     var active = nodes.filter(function (n) { return n.id === state.aiNode; })[0] || nodes[0];
     state.aiNode = active.id;
 
@@ -456,23 +537,53 @@
         '<div class="font-semibold text-sm leading-snug">' + esc(node.name) + '</div></button>';
     }).join('');
 
+    var metricsHtml = (active.metrics || []).map(function (m) {
+      var mm = (typeof m === 'string') ? { name: m, detail: '', frequency: '', source: '' } : m;
+      return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">' +
+        '<div class="flex items-start justify-between gap-2">' +
+        '<div class="flex items-start gap-2 min-w-0"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0"></span>' +
+        '<div class="text-xs font-semibold text-slate-800 dark:text-slate-100 leading-snug">' + esc(mm.name) + '</div></div>' +
+        (mm.frequency ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-500 dark:text-slate-400 border border-slate-200/70 dark:border-slate-700 whitespace-nowrap shrink-0">' + esc(mm.frequency) + '</span>' : '') +
+        '</div>' +
+        (mm.detail ? '<p class="mt-1.5 ml-3.5 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">' + esc(mm.detail) + '</p>' : '') +
+        (mm.source ? '<div class="mt-1.5 ml-3.5 text-[10px] text-slate-400 dark:text-slate-500">来源：' + esc(mm.source) + '</div>' : '') +
+        '</div>';
+    }).join('');
+
+    var tickersHtml = (active.tickers || []).map(function (t) {
+      var tt = (typeof t === 'string') ? { symbol: t, name: '', role: '' } : t;
+      return '<div class="p-3 rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800">' +
+        '<div class="flex items-center justify-between gap-2">' +
+        '<span class="font-mono text-xs font-bold text-slate-900 dark:text-white">' + esc(tt.symbol) + '</span>' +
+        (tt.name ? '<span class="text-[11px] text-slate-500 dark:text-slate-400 truncate">' + esc(tt.name) + '</span>' : '') +
+        '</div>' +
+        (tt.role ? '<div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400 leading-relaxed">' + esc(tt.role) + '</div>' : '') +
+        '</div>';
+    }).join('');
+
+    var watchArr = active.watch || [];
+    var watchHtml = watchArr.length
+      ? '<div class="mt-5 rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-4">' +
+        '<div class="text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-2">关键验证信号</div>' +
+        '<ul class="grid grid-cols-1 md:grid-cols-2 gap-2">' + watchArr.map(function (w) {
+          return '<li class="flex items-start gap-2 text-xs text-slate-700 dark:text-slate-300 leading-relaxed"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-1.5 shrink-0"></span><span>' + esc(w) + '</span></li>';
+        }).join('') + '</ul></div>'
+      : '';
+
     byId('ai-detail-panel').innerHTML =
       '<div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100 dark:border-slate-800">' +
       '<div class="flex items-center gap-2.5">' +
       '<span class="px-2.5 py-1 rounded-lg bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-mono text-xs font-bold">环节 ' + esc(active.step) + '</span>' +
       '<h3 class="text-lg font-bold text-slate-900 dark:text-white">' + esc(active.name) + '</h3></div>' +
       '<span class="text-xs font-medium px-3 py-1 rounded-full bg-amber-50 dark:bg-amber-500/15 text-amber-700 dark:text-amber-300">' + esc(active.tag) + '</span></div>' +
-      '<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-5">' +
-      '<div class="space-y-2"><div class="text-xs font-semibold uppercase tracking-wider text-slate-400">核心瓶颈与定价权</div>' +
+      (active.thesis ? '<p class="mt-4 text-sm text-slate-600 dark:text-slate-300 leading-relaxed">' + esc(active.thesis) + '</p>' : '') +
+      '<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 mt-5">' +
+      '<div class="lg:col-span-3 space-y-2"><div class="text-xs font-semibold uppercase tracking-wider text-slate-400">核心瓶颈与定价权</div>' +
       '<p class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">' + esc(active.bottleneck) + '</p></div>' +
-      '<div class="space-y-2"><div class="text-xs font-semibold uppercase tracking-wider text-slate-400">最该盯的 1-2 个追踪指标</div>' +
-      '<ul class="space-y-2">' + (active.metrics || []).map(function (m) {
-        return '<li class="flex items-start gap-2 text-sm text-slate-700 dark:text-slate-300"><span class="w-1.5 h-1.5 rounded-full bg-indigo-500 mt-2 shrink-0"></span><span>' + esc(m) + '</span></li>';
-      }).join('') + '</ul></div>' +
-      '<div class="space-y-2"><div class="text-xs font-semibold uppercase tracking-wider text-slate-400">代表观察标的</div>' +
-      '<div class="flex flex-wrap gap-2 pt-1">' + (active.tickers || []).map(function (t) {
-        return '<span class="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-800 dark:text-slate-200 text-xs font-medium font-mono border border-slate-200/70 dark:border-slate-700">' + esc(t) + '</span>';
-      }).join('') + '</div></div></div>';
+      '<div class="lg:col-span-5 space-y-2.5"><div class="text-xs font-semibold uppercase tracking-wider text-slate-400">最该盯的追踪指标</div>' +
+      '<div class="space-y-2.5">' + metricsHtml + '</div></div>' +
+      '<div class="lg:col-span-4 space-y-2.5"><div class="text-xs font-semibold uppercase tracking-wider text-slate-400">代表观察标的</div>' +
+      '<div class="space-y-2">' + tickersHtml + '</div></div></div>' + watchHtml;
   }
 
   // ==================== 7. 导出卡片与每日底稿 ====================
@@ -775,13 +886,25 @@
     return buildDailyBriefFromMacro();
   }
 
+  async function load13fData() {
+    try {
+      var res = await fetch('data/13f.json', { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      if (!data || !data.institutions || !Object.keys(data.institutions).length) throw new Error('数据格式异常');
+      return data;
+    } catch (err) {
+      return null;
+    }
+  }
+
   function renderAll() {
     renderBanner();
     renderOverview();
     renderFilters();
     renderMacroSections();
     renderInstTabs();
-    renderInstitution(state.inst || Object.keys(extras.institutions || {})[0]);
+    renderInstitution(state.inst || Object.keys(instBook())[0]);
     renderAiChain();
 
     var hash = String(location.hash || '').replace('#', '');
@@ -791,7 +914,9 @@
   async function init() {
     initTheme();
     bindStaticEvents();
-    state.macro = await loadMacroData();
+    var loaded = await Promise.all([loadMacroData(), load13fData()]);
+    state.macro = loaded[0];
+    state.inst13f = loaded[1];
     if (!state.macro) {
       byId('macro-sections-container').innerHTML =
         '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">数据加载失败：请通过本地服务器或线上地址访问（直接双击打开时需保留与 data 目录的相对路径）。</div>';

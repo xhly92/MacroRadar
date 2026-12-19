@@ -15,6 +15,9 @@ node_modules/
 # design reference archive (kept locally only)
 reference/
 
+# one-off development probes
+tools/probe_*.py
+
 # os
 .DS_Store
 Thumbs.db

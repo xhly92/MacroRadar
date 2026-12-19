@@ -13,8 +13,8 @@
 | 四大指标区（12 张卡） | 一、通胀与就业（核心 PCE、CPI、失业率）；二、利率与流动性（联邦基金上限、10Y、10Y-2Y、联储总资产）；三、信用与恐慌（HY OAS、VIX）；四、美股估值（CAPE、静态 PE、ERP） |
 | 指标详情弹窗 | 放大走势、区间、近 12 个月标签、判读逻辑、来源链接、可一键复制的 AI 发帖核实底稿 |
 | 导出宏观卡片 | 16:9 / 3:4 画布切换、自定义水印、浏览器端导出 2x 高清 PNG、复制 `daily_brief.txt` |
-| 13F 机构异动（V2.0） | 演示占位：伯克希尔 / 段永平 / 桥水 / 景林 的加减仓与期权拆分 |
-| AI 产业链图谱（V3.0） | 演示占位：6 个环节的卡脖子瓶颈、追踪指标与代表标的 |
+| 13F 机构异动（V2.0） | SEC EDGAR 实时抓取 17 家重点机构最近两期 13F-HR：总市值、环比、新建仓 / 清仓、大幅加减仓 Top 5、前五大重仓、SEC 原始申报链接 |
+| AI 产业链图谱（V3.0） | 6 大环节结构化研究框架：卡脖子瓶颈、2-3 个追踪指标（含频率与来源）、代表标的与关键验证信号 |
 | 深浅双主题 | 跟随开关并记忆到 `localStorage` |
 
 ## 2. 目录结构
@@ -29,12 +29,14 @@ MacroRadar/
 │  │  ├─ app.js                 # 数据加载、渲染、弹窗、导出全部逻辑
 │  │  └─ vendor/modern-screenshot.umd.js   # 本地化导出库，离线可用
 │  └─ data/
-│     ├─ macro.json             # 看板数据（live 或 demo）
+│     ├─ macro.json             # 宏观看板数据（live 或 demo）
 │     ├─ daily_brief.txt        # 每日核实底稿（供复制喂给 AI）
-│     ├─ extras.js              # V2/V3 演示数据（13F、AI 产业链）
+│     ├─ 13f.json               # V2.0：17 家机构 13F 对比结果（SEC EDGAR 自动生成）
+│     ├─ extras.js              # V3.0：AI 产业链结构化静态数据（aiMeta + aiChain）
 │     └─ demo-bootstrap.js      # 演示兜底数据（file:// 直接打开时生效）
 ├─ etl/
-│  ├─ fetch_macro.py            # 数据抓取 + 分位计算 + 规则解读 + 输出
+│  ├─ fetch_macro.py            # 宏观：FRED + Shiller 抓取 + 分位 + 规则解读
+│  ├─ fetch_13f.py              # V2.0：SEC EDGAR 13F 抓取、聚合与季度对比
 │  ├─ sample_macro.json         # 演示数据源（12 指标快照）
 │  └─ requirements.txt
 ├─ .github/workflows/update-data.yml   # 每天北京时间 08:00 / 22:00 抓数 + 提交 + 部署 GitHub Pages
@@ -109,6 +111,16 @@ python etl/fetch_macro.py
 - 全部/关键指标缺失：不写文件、以非零退出码结束，工作流变红提醒；旧 `macro.json` 原样保留。
 - 写入前先写 `.tmp` 再原子替换；每个指标带 `asOf`（统计期）与来源 URL，避免口径混淆。
 
+### 13F 机构异动（V2.0）数据口径
+
+- 脚本 `etl/fetch_13f.py`，数据源为 SEC EDGAR：`data.sec.gov/submissions/CIK*.json`、申报目录 `index.json`、infotable XML（自动识别带命名空间前缀的 `ns1:infoTable` 与随机文件名，排除 `primary_doc.xml`）。
+- 机构池 17 家（`INSTITUTIONS`）：伯克希尔、段永平 H&H、桥水、喜马拉雅资本（李录）、高瓴 HHLR、Baupost、Duquesne、Third Point、Viking、Lone Pine、老虎环球、Coatue、文艺复兴、Two Sigma、Citadel、Elliott、索罗斯。
+- 期间与修正案：自动取最近两个报告期的 `13F-HR`；同一报告期有 `13F-HR/A` 修正案时取最新申报。
+- 聚合口径：同一证券按 `(CUSIP, putCall, SH/PRN)` 合并（同一发行人多条 manager 行会合计）；`value` 自动识别千美元 / 美元两种填报口径（按 `value/shares` 的典型股价量级判断，Baupost、Duquesne 等旧式千美元申报自动 ×1000）。
+- 输出字段：AUM 与环比、持仓项数、新建仓（按市值 Top 5，另保留权重 ≥2% 的超大新仓）、清仓（按上季市值 Top 5）、大幅加减仓 Top 5（优先上季或本期权重 ≥0.10% 的持仓、按股数变动百分比排序）、前五大重仓、规则化摘要与 SEC 原始申报链接。
+- 熔断与控频：单家机构失败时沿用 `13f.json` 中上次记录并标 `stale`；可用机构少于 12 家或首次全部失败则不覆盖旧文件、非零退出。请求间隔默认 0.25s（SEC 上限 10 次/秒），User-Agent 通过 `SEC_USER_AGENT` 配置（默认内置可联系邮箱）。
+- 本地缓存：`etl/.cache/sec/`（submissions 缓存 6 小时，申报索引 / 聚合持仓永久，CI 每次全新环境）。
+
 ## 5. 部署与每日自动更新（GitHub Pages，零服务器成本）
 
 仓库自带 `.github/workflows/update-data.yml`，一次运行完成「抓数 → 校验 → 提交数据 → 部署 `site/` 到 GitHub Pages」：
@@ -140,9 +152,10 @@ python etl/fetch_macro.py
 
 ## 7. 路线图
 
-- **V1.0（当前）**：宏观与估值 12 指标红绿灯看板 + 底稿 + 导出
-- **V2.0**：13F 机构异动榜（SEC EDGAR `submissions/CIK*.json` + `infotable.xml`，仅追踪 15-20 家机构，自动抽取新建仓 / 清仓 / 大幅加减仓 Top 5）
-- **V3.0**：AI 产业链图谱（静态 JSON 维护，与宏观看板互链）
+- **V1.0（已完成）**：宏观与估值 12 指标红绿灯看板 + 底稿 + 导出
+- **V2.0（已完成）**：13F 机构异动榜 —— SEC EDGAR 抓取 17 家机构最近两期 13F-HR，自动生成新建仓 / 清仓 / 大幅加减仓 Top 5 / 前五大重仓
+- **V3.0（已完成）**：AI 产业链图谱 —— 6 大环节结构化内容（瓶颈、追踪指标、代表标的、关键验证信号），静态维护随站点发布
+- **后续可选**：V3 接入云厂商 CapEx 季度数值（SEC XBRL）、13F 增加「中概/期权专题」、自定义域名
 
 ## 8. 免责声明
 
