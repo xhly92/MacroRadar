@@ -2,9 +2,9 @@
   "meta": {
     "mode": "live",
     "version": "1.0.0",
-    "updatedLabel": "2026-12-19 20:36",
-    "generatedAt": "2026-12-19T20:36:34+08:00",
-    "asOf": "2026-12-18",
+    "updatedLabel": "2026-12-20 02:08",
+    "generatedAt": "2026-12-20T02:08:12+08:00",
+    "asOf": "2026-12-19",
     "disclaimer": "本站仅聚合公开官方统计数据与历史分位计算，不构成任何投资建议。",
     "failed": []
   },
@@ -185,7 +185,7 @@
           "value": "4.25%",
           "change": "+25bps",
           "changeTone": "bad",
-          "caliber": "2026-12-18 · 目标上限",
+          "caliber": "2026-12-19 · 目标上限",
           "percentile": 85,
           "percentileWindow": 18,
           "status": "red",
@@ -193,7 +193,7 @@
           "source": "FRED: DFEDTARU",
           "sourceUrl": "https://fred.stlouisfed.org/series/DFEDTARU",
           "summary": "政策利率处于 4.25% 高位，近期重启加息，限制性立场进一步加强。",
-          "detail": "联邦基金利率上限是短端无风险利率的锚，直接决定市场流动性价格。当前读数处于近 18 年 85% 分位（红灯 · 高位限制），较上期变化 +25bps，统计期 2026-12-18，数据来源 FRED: DFEDTARU。",
+          "detail": "联邦基金利率上限是短端无风险利率的锚，直接决定市场流动性价格。当前读数处于近 18 年 85% 分位（红灯 · 高位限制），较上期变化 +25bps，统计期 2026-12-19，数据来源 FRED: DFEDTARU。",
           "series": [
             3.75,
             3.75,
@@ -223,7 +223,7 @@
             "2026-12"
           ],
           "unit": "%",
-          "asOf": "2026-12-18",
+          "asOf": "2026-12-19",
           "rawValue": 4.25
         },
         {
