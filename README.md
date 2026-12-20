@@ -2,9 +2,9 @@
 
 > 先给结论，再给证据；只在有变化时打扰；规则公开、有回测。
 
-把 FRED、Robert Shiller、Yahoo Finance 的公开数据压成**一个档位 + 一个战术分 + 一句话结论**：
+把 FRED、Robert Shiller、Yahoo Finance 的公开数据压成**一个档位 + 一个战术分 + 利空/利多/结论三句话**：
 趋势（35%）+ 周期（30%）+ 流动性与信用（35%）= 战术分 0–100 → 五档结论（积极 / 偏多 / 中性 / 偏防守 / 防守）；
-估值单独展示，只回答“未来 5–10 年大概能赚多少”，不参与短期择时。档位每周五美股收盘后确认一次（含防抖与快速熔断），支持 RSS 订阅周报与变档提醒。
+估值单独展示，只回答“未来 5–10 年大概能赚多少”，不参与短期择时。档位每周五美股收盘后确认一次（含防抖与快速熔断），支持 RSS 订阅周报与变档提醒；每周结论同时自动生成可直接发布到公众号 / 小红书 / X 的短文（`site/data/social_post.txt`）。
 
 - 站点入口：`site/index.html`（纯静态，无构建步骤、无服务器）
 - 数据模式：未配置数据更新前默认展示**演示原型数据**；GitHub Actions 成功跑批后自动切换为**实时官方数据**
@@ -14,11 +14,12 @@
 
 | 模块 | 内容 |
 | --- | --- |
-| **决策雷达（默认首页，V4.0）** | A 结论卡（档位 / 战术分 / 上周对比 / 一句话结论 / 相对仓位 / 长期水位 / 下次确认）→ B 分人群三栏参考（定投长期 / 调仓位波段 / 挑 ETF 个股）→ C 四大支柱仪表 → D 本周变化 → E 带当前距离的触发条件 → F 历史上类似情况（1990 年以来分档统计）→ G 可折叠证据层（按四支柱分组、方向标签、贡献 +1/0/−1） |
+| **决策雷达（默认首页，V4.1）** | A 结论卡：档位 / 战术分 / 上周对比 + **固定三段式「利空 / 利多 / 结论」各一句** + 估值规则行（“估值只限制仓位上限、不参与择时”）→ B 分人群三栏（每栏压成 2 行要点，点击弹窗看完整说明）→ C 四大支柱仪表 → D 本周变化 → E 触发条件 → F 历史类似情况与回测要点（“用一点收益换大幅降低回撤”）→ 关注作者区 → G 可折叠证据层 |
+| **关注与关于（V4.1）** | 首页底部固定关注区（GitHub / RSS / 邮箱；公众号、小红书、X 在 `site/assets/site-config.js` 填好即自动出现）+ 页脚关注入口 + 「关于作者」Tab（我是谁、为什么做站、投资观、本周可发布短文一键复制） |
 | 方法论与回测（新 Tab） | 完整规则表（趋势 4 / 周期 5 / 风险 4 个子信号 + 估值口径）、五档与仓位映射、防抖与熔断规则、合规措辞；回测净值曲线（规则策略 vs 一直持有）、关键指标、分档后续收益统计、局限与数据口径 |
 | 指标详情弹窗 | 放大趋势图、区间、方向标签、对档位贡献、判读逻辑、官方来源、可一键复制的 AI 核实底稿 |
-| 导出本周决策卡片 | 16:9 / 3:4 切换、自定义水印、2x 高清 PNG；**结论在最前**（档位、分数、一句话、下一步触发条件），指标网格在后 |
-| 每日底稿 `daily_brief.txt` | 结论在最前（档位 / 分数 / 一句话 / 相对仓位 / 长期水位 / 四支柱 / 本周变化 / 触发条件 / 分人群参考），12 指标速览在后；`weekly_report.txt` 为周报版 |
+| 导出本周决策卡片 | 16:9 / 3:4 切换、自定义水印（默认 `@xhly92 · MacroRadar`，来自 `site-config.js`）、2x 高清 PNG；**结论在最前**（档位、分数、利空/利多/结论、下一步触发条件），指标网格在后 |
+| 每日底稿 `daily_brief.txt` | 结论在最前（档位 / 分数 / 利空 / 利多 / 结论 / 相对仓位 / 长期水位 / 估值规则 / 四支柱 / 本周变化 / 触发条件 / 分人群参考），12 指标速览在后；`weekly_report.txt` 为周报版，`social_post.txt` 为可直接发布的短文 |
 | RSS 订阅 | `site/feed.xml`：档位变化与每周确认各一条，页面顶部与页脚均有入口 |
 | 13F 机构异动（V2.0） | SEC EDGAR 实时抓取 17 家重点机构最近两期 13F-HR：总市值、环比、新建仓 / 清仓、大幅加减仓 Top 5、前五大重仓、SEC 原始申报链接 |
 | AI 产业链图谱（V3.0） | 6 大环节结构化研究框架：卡脖子瓶颈、2-3 个追踪指标、代表标的与关键验证信号 |
@@ -88,6 +89,8 @@
 
 ### 2.5 回测结果（`etl/backtest.py`，1990-02 → 2026-12，443 个月，月度）
 
+> 对外口径：**用一点收益换大幅降低回撤**（年化只差约 0.2pp，最大回撤改善约 15pp），不要说成“跑赢标普”。
+
 | 指标 | 规则策略（档位映射仓位） | 一直持有标普 500（价格回报） |
 | --- | --- | --- |
 | 年化收益 | **+8.98%** | +8.79% |
@@ -114,7 +117,8 @@ MacroRadar/
 │  ├─ assets/
 │  │  ├─ tailwind.css           # 预编译样式
 │  │  ├─ custom.css             # 自定义样式与补齐的工具类
-│  │  ├─ app.js                 # 决策雷达渲染、回测页、弹窗、导出、13F、AI 产业链
+│  │  ├─ app.js                 # 决策雷达渲染、回测页、关于页、关注区、弹窗、导出、13F、AI 产业链
+│  │  ├─ site-config.js         # V4.1：作者名、水印、关注渠道、关于页文案（改这里全站生效）
 │  │  └─ vendor/modern-screenshot.umd.js
 │  └─ data/
 │     ├─ macro.json             # 12 个宏观与估值指标（含 trend3m、HY longRef）
@@ -124,6 +128,7 @@ MacroRadar/
 │     ├─ backtest.json          # V4.0：月度回测曲线、指标、分档统计、局限
 │     ├─ daily_brief.txt        # 每日核实底稿（结论在最前）
 │     ├─ weekly_report.txt      # V4.0：每周确认版周报
+│     ├─ social_post.txt        # V4.1：本周可发布短文（公众号 / 小红书 / X 通用底稿）
 │     ├─ 13f.json               # V2.0：17 家机构 13F 对比结果
 │     ├─ extras.js              # V3.0：AI 产业链结构化数据
 │     └─ demo-bootstrap.js      # 演示兜底数据（file:// 直接打开时生效）
@@ -201,7 +206,7 @@ python -m http.server 8765 --directory D:\Project\MacroRadar\site
 - **推送即部署**：改动 `etl/**`、`site/index.html`、`site/assets/**`、工作流或 README 并推送到 `main`。
 - **手动**：Actions → Update MacroRadar data and deploy Pages → Run workflow。
 - 校验内容包括：`macro.json` 12 指标、`prices.json` 11 行业、`inputs.json` ≥12 扩展序列与 CAPE 历史、`signal.json` 13 子信号/4 支柱/证据卡、`backtest.json` 5 档与曲线。
-- 提交文件新增：`site/data/{prices,inputs,signal,backtest}.json`、`site/data/{feed.xml,weekly_report.txt}`、`etl/signal_state.json`。
+- 提交文件新增：`site/data/{prices,inputs,signal,backtest}.json`、`site/{feed.xml}`、`site/data/{weekly_report.txt,social_post.txt}`、`etl/signal_state.json`。
 - **RSS 链接**默认使用 `https://xhly92.github.io/MacroRadar/`；换域名/仓库时设置环境变量 `SITE_URL`（或在 `signals.py::build_feed_xml` 修改默认值）。
 
 首次使用步骤、Secrets 配置（`FRED_API_KEY`）与 Cloudflare Pages / Vercel 替代部署同 V1–V3，保持不变。
@@ -218,6 +223,8 @@ python -m http.server 8765 --directory D:\Project\MacroRadar\site
 
 - 规则与文案集中在 `etl/signals.py`（`RULE_BOOK`、`PILLARS`、`REGIMES`、`QUADRANTS`），前端只渲染 `signal.json`，方法论页表格也来自 `signal.json.rules`，避免双份维护。
 - `macro.json` 结构不变，新增字段 `trend3m` 与 `hyoas.longRef`；旧 demo 数据仍可渲染证据层（无 `signal.json` 时显示生成提示）。
+- 作者名、默认水印、关注渠道、关于页文案集中在 `site/assets/site-config.js`（`window.__MACRORADAR_SITE__`）；接入公众号 / 小红书 / X 时只需取消对应 `channels` 注释并填真实名称与链接，无需改其他文件。
+- `signal.json.narrative = { bearish, bullish, conclusion, valuationRule, counts }` 为固定三段式；`investorAdvice[]` 含 `short`（首页两行）/ `body`（弹窗全文）/ `points`（要点列表）。
 - 样式无构建步骤：改类名后运行 `python tools/check_tailwind.py`，缺失工具类补到 `custom.css`。
 - 导出 PNG 继续使用本地 `modern-screenshot`（`domToPng(el, { scale: 2 })`）；导出卡片结构在 `index.html #export-card-canvas`，结论块由 `renderExportPreview()` 填充。
 - 自检脚本：本地起 8765 端口与 `--remote-debugging-port=9333` 的 Chrome 后运行 `node tools/cdp_check.mjs`，在 `.preview/` 输出截图并打印交互检查 JSON（覆盖档位卡、支柱、触发条件、历史统计、证据弹窗、导出、13F、AI、方法论、移动端）。
@@ -228,6 +235,7 @@ python -m http.server 8765 --directory D:\Project\MacroRadar\site
 - **V2.0（已完成）**：13F 机构异动榜（17 家机构，SEC EDGAR）
 - **V3.0（已完成）**：AI 产业链图谱
 - **V4.0（已完成）**：决策雷达 —— 五档结论 + 战术分 + 四支柱 + 防抖/熔断 + 四象限 + 证据层 + 1990 年以来回测 + 方法论页 + RSS 周报
+- **V4.1（已完成）**：三段式结论文案（利空/利多/结论）+ 估值规则明示；真实账号水印；关注区 + 关于作者页 + 每周短文；回测卖点改为“用一点收益换大幅降低回撤”；顶部状态条更易读、13F 提示改琥珀色、三栏建议压缩到两行（详情弹窗）
 - **后续可选**：邮件 / 机器人推送、回测加入股息与交易成本、四象限风格统计的 1990 年以来实证标定、云厂商 CapEx 数值接入
 
 ## 10. 免责声明

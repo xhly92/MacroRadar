@@ -66,6 +66,10 @@ result.pillarCount = await evaluate('document.querySelectorAll("#decision-pillar
 result.regimeText = await evaluate('document.getElementById("decision-card").innerText.slice(0, 80)');
 result.triggerCount = await evaluate('document.querySelectorAll("#decision-triggers .rounded-xl").length');
 result.historyText = await evaluate('document.getElementById("decision-history").innerText.slice(0, 80)');
+result.narrativeHas3 = await evaluate('(function(){var t=document.getElementById("decision-card").innerText;return t.indexOf("利空")>=0 && t.indexOf("利多")>=0 && t.indexOf("结论")>=0 && t.indexOf("估值规则")>=0;})()');
+result.adviceShortCards = await evaluate('document.querySelectorAll("#decision-advice [data-advice-idx]").length');
+result.followChannels = await evaluate('document.querySelectorAll("#follow-zone a[href]").length');
+result.watermark = await evaluate('document.getElementById("watermark-input").value');
 result.banner = await evaluate('document.getElementById("mode-banner-text").textContent.trim().slice(0, 40)');
 result.overflowX = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 2');
 await shot('01-light.png');
@@ -87,6 +91,16 @@ result.modalBriefLines = await evaluate('document.getElementById("modal-brief-te
 await shot('03-detail-modal.png');
 await evaluate('document.querySelector(\'[data-close-modal="detail"]\').click()');
 await sleep(200);
+
+// advice modal (compact cards → modal)
+await evaluate('document.querySelector(\'#decision-advice [data-advice-idx="0"]\').click()');
+await sleep(300);
+result.adviceModalVisible = await evaluate('!document.getElementById("advice-modal").classList.contains("hidden")');
+result.adviceModalTitle = await evaluate('document.getElementById("advice-modal-title").textContent');
+result.adviceModalPoints = await evaluate('document.querySelectorAll("#advice-modal-points li").length');
+await shot('03b-advice-modal.png');
+await evaluate('document.querySelector(\'[data-close-modal="advice"]\').click()');
+await sleep(150);
 
 // export modal
 await evaluate('document.getElementById("open-export-btn").click()');
@@ -124,7 +138,15 @@ await evaluate('document.querySelector(\'[data-tab="method"]\').click()');
 await sleep(400);
 result.methodTables = await evaluate('document.querySelectorAll("#method-content table").length');
 result.methodCurve = await evaluate('!!document.querySelector("#method-content svg polyline")');
+result.methodSellingPoint = await evaluate('document.getElementById("method-content").innerText.indexOf("用一点收益换大幅降低回撤") >= 0');
 await shot('09-method.png');
+
+// About tab
+await evaluate('document.querySelector(\'[data-tab="about"]\').click()');
+await sleep(350);
+result.aboutHasWho = await evaluate('document.getElementById("about-content").innerText.indexOf("我是谁") >= 0');
+result.aboutChannels = await evaluate('document.querySelectorAll("#about-content a[href]").length');
+await shot('10-about.png');
 
 // 移动端
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

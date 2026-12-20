@@ -5,6 +5,8 @@
   // ==================== 0. 常量与工具 ====================
   var boot = window.__MACRORADAR_BOOTSTRAP__ || {};
   var extras = window.__MACRORADAR_EXTRAS__ || { aiMeta: {}, aiChain: [] };
+  var siteCfg = window.__MACRORADAR_SITE__ || {};
+  var DEFAULT_WATERMARK = siteCfg.watermark || '@xhly92 · MacroRadar';
 
   var STATUS = {
     green: {
@@ -86,8 +88,10 @@
     aiNode: null,
     modalItem: null,
     briefText: '',
+    socialPost: '',
+    site: siteCfg,
     exportRatio: '16:9',
-    watermark: '@你的投资专栏 · macroradar.io'
+    watermark: DEFAULT_WATERMARK
   };
 
   function byId(id) { return document.getElementById(id); }
@@ -236,7 +240,7 @@
     var s = state.signal;
     if (!s) {
       el.innerHTML = '<div class="text-sm text-slate-500">决策信号尚未生成：请运行 <code class="font-mono text-xs">python etl/signals.py</code> 后刷新页面。</div>';
-      ['decision-advice', 'decision-pillars', 'decision-changes', 'decision-triggers', 'decision-history'].forEach(function (id) {
+      ['decision-advice', 'decision-pillars', 'decision-changes', 'decision-triggers', 'decision-history', 'follow-zone'].forEach(function (id) {
         var n = byId(id); if (n) n.innerHTML = '';
       });
       return;
@@ -248,19 +252,32 @@
     var delta = s.scoreChange;
     var deltaTxt = (delta === null || delta === undefined) ? '' : (delta === 0 ? '持平' : (delta > 0 ? '↑ +' : '↓ ') + delta);
     var cb = s.meta.circuitBreak || {};
+    var n = s.narrative || {
+      bearish: '', bullish: '', conclusion: s.oneLiner || '',
+      valuationRule: '估值只限制仓位上限、不参与择时（不计入战术分）。'
+    };
+    function narrativeRow(label, text, cls, labelCls) {
+      if (!text) return '';
+      return '<div class="flex items-start gap-2.5">' +
+        '<span class="mt-0.5 shrink-0 inline-flex items-center justify-center w-9 py-0.5 rounded-md text-[11px] font-bold ' + labelCls + '">' + label + '</span>' +
+        '<p class="text-[13px] sm:text-sm leading-relaxed flex-1 min-w-0 ' + cls + '">' + esc(text) + '</p>' +
+      '</div>';
+    }
+    var author = (state.site && state.site.author) || 'xhly92';
     var html = '' +
       '<div class="rounded-xl p-4 sm:p-5 border" style="background:' + tint + ';border-color:' + color + '33">' +
         '<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">' +
           '<span class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">' +
             '<span class="w-2 h-2 rounded-full" style="background:' + color + '"></span>' +
             (live ? '官方一手数据已核验' : '模拟演示数据') + '</span>' +
-          '<span>·</span><span>数据更新 ' + esc(meta.updatedLabel || '—') + '</span>' +
-          '<span>·</span><span>发布 ' + esc(s.meta.generatedAt || '').replace('T', ' ').slice(0, 16) + '</span>' +
+          '<span>·</span><span>更新 <strong class="text-slate-700 dark:text-slate-200 font-semibold">' + esc(meta.updatedLabel || '—') + '</strong></span>' +
+          '<span>·</span><span>作者 <strong class="text-slate-700 dark:text-slate-200 font-semibold">' + esc(author) + '</strong></span>' +
+          '<button type="button" data-goto-about class="text-indigo-600 dark:text-indigo-400 hover:underline font-medium">关于作者 →</button>' +
           (cb.active ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white font-semibold">⚡ 快速熔断已触发（' + esc(cb.date || '') + '）</span>' : '') +
           (s.pending ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">待确认：' + esc(s.pending.label) + '（连续 ' + s.pending.count + '/2 周）</span>' : '') +
         '</div>' +
-        '<div class="mt-3 flex flex-col lg:flex-row lg:items-end justify-between gap-4">' +
-          '<div class="min-w-0">' +
+        '<div class="mt-3 flex flex-col lg:flex-row lg:items-start justify-between gap-4">' +
+          '<div class="min-w-0 flex-1">' +
             '<div class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-semibold">本周档位</div>' +
             '<div class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">' +
               '<span class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color:' + color + '">' + s.regime.emoji + ' ' + esc(s.regime.label) + '</span>' +
@@ -268,12 +285,19 @@
               '<span class="text-xs font-semibold tabular-nums ' + (delta > 0 ? 'text-emerald-600 dark:text-emerald-400' : delta < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400') + '">' +
                 ((s.prevWeekScore === null || s.prevWeekScore === undefined) ? '' : '上周 ' + s.prevWeekScore + ' · ' + deltaTxt) + '</span>' +
             '</div>' +
-            '<p class="mt-2.5 text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">' + esc(s.oneLiner) + '</p>' +
-            (s.lastChange ? '<p class="mt-2 text-xs text-slate-500 dark:text-slate-400">上次变档：' + esc(s.lastChange.date) + ' ' + esc(s.lastChange.fromLabel) + ' → ' + esc(s.lastChange.toLabel) + '（' + esc(s.lastChange.reason) + '）</p>' : '') +
+            '<div class="mt-3 space-y-2 rounded-xl bg-white/75 dark:bg-slate-900/55 border border-slate-200/70 dark:border-slate-800 p-3 sm:p-3.5">' +
+              (n.bearish ? narrativeRow('利空', n.bearish, 'text-slate-700 dark:text-slate-200', 'bg-rose-100 text-rose-700 dark:bg-rose-500/20 dark:text-rose-300') : '') +
+              (n.bullish ? narrativeRow('利多', n.bullish, 'text-slate-700 dark:text-slate-200', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300') : '') +
+              narrativeRow('结论', n.conclusion, 'font-semibold text-slate-900 dark:text-white', 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300') +
+            '</div>' +
+            '<p class="mt-2 text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 leading-relaxed">' +
+              '<span class="font-semibold text-slate-600 dark:text-slate-300">估值规则：</span>' + esc(n.valuationRule || '估值只限制仓位上限、不参与择时（不计入战术分）。') +
+            '</p>' +
+            (s.lastChange ? '<p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400">上次变档：' + esc(s.lastChange.date) + ' ' + esc(s.lastChange.fromLabel) + ' → ' + esc(s.lastChange.toLabel) + '（' + esc(s.lastChange.reason) + '）</p>' : '') +
           '</div>' +
-          '<div class="grid grid-cols-2 gap-2 shrink-0 w-full lg:w-[380px]">' +
+          '<div class="grid grid-cols-2 gap-2 shrink-0 w-full lg:w-[330px]">' +
             statBox('相对你平时的股票仓位', s.regime.pos, '按档位映射，不是绝对仓位') +
-            statBox('长期水位（不计入战术分）', s.valuation.waterLabel, '10 年预期实际回报约 ' + Number(s.valuation.expected10yRealReturnPct).toFixed(1) + '%') +
+            statBox('长期水位（只限仓位上限）', s.valuation.waterLabel, '10 年预期实际回报约 ' + Number(s.valuation.expected10yRealReturnPct).toFixed(1) + '%') +
             statBox('增长 × 通胀象限', s.quadrant.shortLabel || s.quadrant.label.split('（')[0], s.quadrant.growthLabel + ' ' + s.quadrant.inflationLabel) +
             statBox('下次档位确认', s.meta.nextConfirmLabel || '—', '数据与分数每天更新') +
           '</div>' +
@@ -285,6 +309,7 @@
     renderChanges();
     renderTriggers();
     renderHistory();
+    renderFollow();
     renderEvidencePills();
     renderEvidence();
   }
@@ -297,16 +322,140 @@
     var icons = ['🧭', '📊', '🔍'];
     var head = '<div class="lg:col-span-3 flex flex-wrap items-baseline gap-2">' +
       '<h2 class="text-base font-semibold text-slate-900 dark:text-white">你是哪类投资者？</h2>' +
-      '<span class="text-xs text-slate-500 dark:text-slate-400">三栏参考随档位、长期水位与增长×通胀象限自动生成</span></div>';
+      '<span class="text-xs text-slate-500 dark:text-slate-400">三栏要点随档位、长期水位与增长×通胀象限自动生成 · 点击卡片看完整说明</span></div>';
     el.innerHTML = head + (s.investorAdvice || []).map(function (a, i) {
-      return '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col">' +
-        '<div class="flex items-center justify-between gap-2 mb-2">' +
+      var shortTxt = a.short || String(a.body || '').split('。')[0] + '。';
+      return '<button type="button" data-advice-idx="' + i + '" class="text-left rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-4 shadow-sm hover:shadow-md hover:border-indigo-300/80 dark:hover:border-indigo-500/50 transition-all flex flex-col gap-2">' +
+        '<div class="flex items-center justify-between gap-2 w-full">' +
           '<h3 class="text-sm font-semibold text-slate-900 dark:text-white">' + (icons[i] || '') + ' ' + esc(a.title) + '</h3>' +
           '<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 whitespace-nowrap">' + esc(a.subtitle || '') + '</span>' +
         '</div>' +
-        '<p class="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">' + esc(a.body) + '</p>' +
-      '</div>';
+        '<p class="text-sm font-medium text-slate-800 dark:text-slate-100 leading-snug line-clamp-2">' + esc(shortTxt) + '</p>' +
+        '<span class="text-[11px] font-medium text-indigo-600 dark:text-indigo-400 group-hover:underline">展开说明 →</span>' +
+      '</button>';
     }).join('');
+  }
+
+  function openAdviceModal(idx) {
+    var s = state.signal;
+    var a = s && s.investorAdvice && s.investorAdvice[idx];
+    if (!a) return;
+    byId('advice-modal-title').textContent = a.title;
+    byId('advice-modal-sub').textContent = a.subtitle || '';
+    byId('advice-modal-body').textContent = a.body || '';
+    byId('advice-modal-points').innerHTML = (a.points || []).map(function (p) {
+      return '<li>' + esc(p) + '</li>';
+    }).join('');
+    var m = byId('advice-modal');
+    m.classList.remove('hidden');
+    m.classList.add('flex');
+  }
+
+  function closeAdviceModal() {
+    var m = byId('advice-modal');
+    if (!m) return;
+    m.classList.add('hidden');
+    m.classList.remove('flex');
+  }
+
+  function renderFollow() {
+    var cfg = state.site || {};
+    var channels = (cfg.channels || []).filter(function (c) { return c && c.url; });
+    var zone = byId('follow-zone');
+    var foot = byId('footer-follow');
+    var author = cfg.author || 'xhly92';
+    if (zone) {
+      var cards = channels.map(function (c) {
+        var ext = /^https?:/.test(c.url) ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return '<a href="' + esc(c.url) + '"' + ext + ' class="rounded-xl border border-slate-200/80 dark:border-slate-800 bg-slate-50/70 dark:bg-slate-900/50 p-3.5 hover:border-indigo-300 dark:hover:border-indigo-500/60 transition-colors block">' +
+          '<div class="flex items-center justify-between gap-2">' +
+            '<span class="text-sm font-semibold text-slate-900 dark:text-white">' + esc(c.name) + '</span>' +
+            '<span class="text-[11px] text-indigo-600 dark:text-indigo-400 font-medium truncate">' + esc(c.handle || '打开 →') + '</span>' +
+          '</div>' +
+          '<div class="mt-1 text-[11px] text-slate-500 dark:text-slate-400">' + esc(c.desc || '') + '</div>' +
+        '</a>';
+      }).join('');
+      zone.innerHTML = '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm">' +
+        '<div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3 mb-4">' +
+          '<div>' +
+            '<h2 class="text-base font-semibold text-slate-900 dark:text-white">关注 ' + esc(author) + ' · 每周五收到档位周报</h2>' +
+            '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">' + esc(cfg.tagline || '先给结论，再给证据；只在有变化时打扰。') + '</p>' +
+          '</div>' +
+          '<button type="button" data-goto-about class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700 whitespace-nowrap self-start">关于作者与投资观 →</button>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3">' + cards + '</div>' +
+        (state.socialPost ? '<div class="mt-4 pt-3 border-t border-slate-100 dark:border-slate-800 flex flex-wrap items-center justify-between gap-2">' +
+          '<span class="text-xs text-slate-500 dark:text-slate-400">每周结论已自动生成一篇可直接发布的短文（公众号 / 小红书 / X 通用）</span>' +
+          '<button type="button" data-copy-social-post class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white">复制本周短文</button>' +
+        '</div>' : '') +
+      '</div>';
+    }
+    if (foot) {
+      var links = channels.filter(function (c) { return c.primary !== false; }).map(function (c) {
+        var ext = /^https?:/.test(c.url) ? ' target="_blank" rel="noopener noreferrer"' : '';
+        return '<a href="' + esc(c.url) + '"' + ext + ' class="text-indigo-600 dark:text-indigo-400 hover:underline">' + esc(c.name) + '</a>';
+      }).join('<span class="text-slate-300 dark:text-slate-700">·</span>');
+      foot.innerHTML = '<div class="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">' +
+        '<span>作者 <strong class="text-slate-700 dark:text-slate-200">' + esc(author) + '</strong></span>' +
+        '<span class="text-slate-300 dark:text-slate-700">·</span>' + links +
+        '<span class="text-slate-300 dark:text-slate-700">·</span>' +
+        '<button type="button" data-goto-about class="text-indigo-600 dark:text-indigo-400 hover:underline">关于与投资观</button>' +
+      '</div>';
+      var fb = byId('footer-brand');
+      if (fb) fb.textContent = (cfg.brand || 'MacroRadar 决策雷达');
+      var disc = byId('footer-disclaimer');
+      if (disc && cfg.about && cfg.about.disclaimer) disc.textContent = cfg.about.disclaimer;
+    }
+  }
+
+  function renderAbout() {
+    var el = byId('about-content');
+    if (!el) return;
+    var cfg = state.site || {};
+    var ab = cfg.about || {};
+    var author = cfg.author || 'xhly92';
+    var channels = (cfg.channels || []).filter(function (c) { return c && c.url; });
+    var chanHtml = channels.map(function (c) {
+      var ext = /^https?:/.test(c.url) ? ' target="_blank" rel="noopener noreferrer"' : '';
+      return '<a href="' + esc(c.url) + '"' + ext + ' class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900/50 text-xs font-medium text-slate-700 dark:text-slate-200 hover:border-indigo-400 transition-colors">' +
+        '<span>' + esc(c.name) + '</span><span class="text-slate-400 dark:text-slate-500">' + esc(c.handle || '') + '</span></a>';
+    }).join('');
+    el.innerHTML =
+      '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-7 shadow-sm">' +
+        '<div class="flex flex-col sm:flex-row sm:items-center gap-4">' +
+          '<div class="w-14 h-14 rounded-2xl bg-slate-900 dark:bg-indigo-600 text-white flex items-center justify-center text-xl font-extrabold shrink-0">' + esc(author.slice(0, 2)) + '</div>' +
+          '<div class="min-w-0">' +
+            '<h1 class="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white tracking-tight">关于 ' + esc(author) + ' 与 MacroRadar</h1>' +
+            '<p class="text-sm text-slate-600 dark:text-slate-300 mt-1">' + esc(cfg.tagline || '') + '</p>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mt-5 flex flex-wrap gap-2">' + chanHtml + '</div>' +
+      '</div>' +
+      '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
+        '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">' +
+          '<h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">我是谁</h2>' +
+          '<p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">' + esc(ab.who || '') + '</p>' +
+          '<h3 class="text-sm font-semibold text-slate-900 dark:text-white mt-4 mb-2">为什么做这个站</h3>' +
+          '<p class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">' + esc(ab.why || '') + '</p>' +
+        '</div>' +
+        '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">' +
+          '<h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">投资观与做站原则</h2>' +
+          '<ul class="space-y-2 text-sm text-slate-600 dark:text-slate-300 leading-relaxed list-disc pl-5">' +
+            (ab.philosophy || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') +
+          '</ul>' +
+        '</div>' +
+      '</div>' +
+      '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-3">' +
+        '<div>' +
+          '<h2 class="text-base font-semibold text-slate-900 dark:text-white">把它当成一个公开的实验</h2>' +
+          '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1 leading-relaxed">每周五美股收盘后自动确认档位并生成周报与可发布短文；所有规则、回测与数据来源都公开，欢迎在 GitHub 或邮箱纠错。' + (state.socialPost ? '本周短文已生成，可直接复制发布。' : '') + '</p>' +
+        '</div>' +
+        '<div class="flex flex-wrap gap-2 shrink-0">' +
+          (state.socialPost ? '<button type="button" data-copy-social-post class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white">复制本周短文</button>' : '') +
+          '<button type="button" data-goto-method class="px-3.5 py-2 rounded-lg text-xs font-medium bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-slate-700">看规则与回测 →</button>' +
+        '</div>' +
+      '</div>' +
+      '<p class="text-xs text-slate-400 dark:text-slate-500 px-1">' + esc(ab.disclaimer || '') + '</p>';
   }
 
   function pillarColor(p, s) {
@@ -488,6 +637,7 @@
         '</thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">' + table + '</tbody></table>' +
       '</div>' +
       '<div class="mt-4 flex flex-wrap items-center gap-2 text-[11px]">' +
+        '<span class="px-2.5 py-1 rounded-full bg-indigo-50 dark:bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 font-medium tabular-nums">回测要点：用 ' + Math.abs(sm.cagrPct - bm.cagrPct).toFixed(1) + 'pp 年化换 ' + Math.abs(bm.maxDrawdownPct - sm.maxDrawdownPct).toFixed(0) + 'pp 最大回撤改善</span>' +
         '<span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">规则策略：年化 ' + pct(sm.cagrPct) + ' · 最大回撤 ' + (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%') + ' · 夏普 ' + sm.sharpe + ' · 变档/年 ' + sm.switchesPerYear + '</span>' +
         '<span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">一直持有：年化 ' + pct(bm.cagrPct) + ' · 最大回撤 ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%') + ' · 夏普 ' + bm.sharpe + '</span>' +
         '<button type="button" data-goto-method class="ml-auto text-indigo-600 dark:text-indigo-400 hover:underline font-medium">查看完整方法论与回测 →</button>' +
@@ -643,15 +793,16 @@
           generateCurveSVG(bt.curve) +
         '</div>' +
         '<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-4">' +
-          metricCard('年化收益', pct(sm.cagrPct), '一直持有 ' + pct(bm.cagrPct)) +
-          metricCard('最大回撤', (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%'), '一直持有 ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%')) +
+          metricCard('年化收益（代价）', pct(sm.cagrPct), '一直持有 ' + pct(bm.cagrPct)) +
+          metricCard('最大回撤（核心优势）', (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%'), '一直持有 ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%')) +
           metricCard('年化波动率', (sm.volatilityPct === undefined ? '—' : sm.volatilityPct + '%'), '一直持有 ' + (bm.volatilityPct === undefined ? '—' : bm.volatilityPct + '%')) +
           metricCard('夏普比率', String(sm.sharpe), '一直持有 ' + bm.sharpe) +
           metricCard('变档次数 / 年', String(sm.switchesPerYear), '规则策略月度换仓') +
         '</div>' +
         '<p class="mt-4 text-xs text-slate-600 dark:text-slate-300 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 rounded-xl p-3.5 leading-relaxed">' +
-          '结论：规则策略在样本期内最大回撤明显低于一直持有（' + (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%') + ' vs ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%') + '），' +
-          '年化收益 ' + pct(sm.cagrPct) + ' vs ' + pct(bm.cagrPct) + '，波动率与夏普同步改善；代价是约 ' + sm.switchesPerYear + ' 次/年的变档与一定程度的仓位不满。' +
+          '<strong>核心价值：不是“收益更高”，而是用一点收益换大幅降低回撤。</strong>最大回撤 ' + (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%') + ' vs ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%') + '，' +
+          '年化收益 ' + pct(sm.cagrPct) + ' vs ' + pct(bm.cagrPct) + '（只差 ' + Math.abs(sm.cagrPct - bm.cagrPct).toFixed(2) + 'pp），波动率 ' + sm.volatilityPct + '% vs ' + bm.volatilityPct + '%、夏普 ' + sm.sharpe + ' vs ' + bm.sharpe + ' 同步改善；' +
+          '代价是约 ' + sm.switchesPerYear + ' 次/年的变档与部分时间仓位不满。对外请表述为“回撤明显更小”，不要单说“跑赢标普”。' +
         '</p>' +
         '<div class="mt-4 overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">' +
           '<table class="w-full text-xs text-left text-slate-600 dark:text-slate-300"><thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">' +
@@ -1181,9 +1332,17 @@
             '</div>' +
             '<span class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-slate-200">相对你平时的股票仓位 ' + esc(s.regime.pos) + '</span>' +
           '</div>' +
-          '<p class="mt-2 text-sm font-semibold text-white leading-snug">' + esc(s.oneLiner) + '</p>' +
+          (function () {
+            var n = s.narrative || { bearish: '', bullish: '', conclusion: s.oneLiner || '' };
+            return '<div class="mt-2 space-y-1">' +
+              (n.bearish ? '<p class="text-xs text-slate-200 leading-snug"><span class="text-rose-300 font-bold mr-1">利空</span>' + esc(n.bearish) + '</p>' : '') +
+              (n.bullish ? '<p class="text-xs text-slate-200 leading-snug"><span class="text-emerald-300 font-bold mr-1">利多</span>' + esc(n.bullish) + '</p>' : '') +
+              '<p class="text-sm font-semibold text-white leading-snug"><span class="text-indigo-300 font-bold mr-1">结论</span>' + esc(n.conclusion) + '</p>' +
+            '</div>';
+          })() +
           '<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300">' +
             '<span>长期水位：' + esc(s.valuation.waterLabel) + '</span>' +
+            '<span>估值只限仓位上限、不参与择时</span>' +
             '<span>象限：' + esc(s.quadrant.shortLabel || s.quadrant.label.split('（')[0]) + '</span>' +
             '<span>下次确认：' + esc(s.meta.nextConfirmLabel || '—') + '</span>' +
           '</div>' +
@@ -1214,7 +1373,7 @@
         '<span class="text-[11px] text-slate-400">' + esc(item.change) + '</span></div>' +
         '<div class="mt-1 text-[10px] text-slate-400 tabular-nums">' + note + '</div></div>';
     }).join('');
-    byId('export-watermark-preview').textContent = state.watermark || 'macroradar.io';
+    byId('export-watermark-preview').textContent = state.watermark || DEFAULT_WATERMARK;
   }
 
   function buildDailyBriefFromMacro() {
@@ -1226,9 +1385,13 @@
       lines.push('');
       lines.push('本周档位：' + s.regime.emoji + ' ' + s.regime.label + ' ｜ 战术分 ' + s.score + ' / 100' +
         (s.prevWeekScore === null || s.prevWeekScore === undefined ? '' : '（上周 ' + s.prevWeekScore + '）'));
-      lines.push('一句话：' + s.oneLiner);
+      var nf = s.narrative || { bearish: '', bullish: '', conclusion: s.oneLiner || '' };
+      lines.push('利空：' + nf.bearish);
+      lines.push('利多：' + nf.bullish);
+      lines.push('结论：' + nf.conclusion);
       lines.push('相对仓位：你平时股票仓位的 ' + s.regime.pos);
       lines.push('长期水位：' + s.valuation.waterLabel);
+      lines.push('规则：估值只限制仓位上限，不参与择时（不计入战术分）。');
       lines.push('增长 × 通胀象限：' + s.quadrant.label);
       lines.push('');
       (s.pillars || []).forEach(function (p) {
@@ -1346,7 +1509,7 @@
   }
 
   function switchMainTab(tabName) {
-    ['macro', 'method', '13f', 'ai'].forEach(function (t) {
+    ['macro', 'method', 'about', '13f', 'ai'].forEach(function (t) {
       var view = byId('view-' + t);
       var btn = byId('tab-btn-' + t);
       if (!view || !btn) return;
@@ -1430,9 +1593,18 @@
       if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     });
 
-    byId('view-macro').addEventListener('click', function (e) {
-      var go = e.target.closest('[data-goto-method]');
-      if (go) switchMainTab('method');
+    byId('decision-advice').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-advice-idx]');
+      if (btn) openAdviceModal(Number(btn.dataset.adviceIdx));
+    });
+
+    document.addEventListener('click', function (e) {
+      var goAbout = e.target.closest('[data-goto-about]');
+      if (goAbout) { switchMainTab('about'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      var goMethod = e.target.closest('[data-goto-method]');
+      if (goMethod) { switchMainTab('method'); window.scrollTo({ top: 0, behavior: 'smooth' }); return; }
+      var social = e.target.closest('[data-copy-social-post]');
+      if (social) { copyText(state.socialPost || '本周短文尚未生成', '已复制本周短文，可直接发公众号 / 小红书 / X'); }
     });
 
     byId('inst-tabs').addEventListener('click', function (e) {
@@ -1465,7 +1637,7 @@
     });
 
     byId('watermark-input').addEventListener('input', function (e) {
-      state.watermark = e.target.value || 'macroradar.io';
+      state.watermark = e.target.value || DEFAULT_WATERMARK;
       byId('export-watermark-preview').textContent = state.watermark;
       try { localStorage.setItem('mr-watermark', state.watermark); } catch (err) { /* ignore */ }
     });
@@ -1473,6 +1645,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('[data-close-modal]'), function (btn) {
       btn.addEventListener('click', function () {
         if (btn.dataset.closeModal === 'detail') closeDetailModal();
+        else if (btn.dataset.closeModal === 'advice') closeAdviceModal();
         else closeExportModal();
       });
     });
@@ -1483,18 +1656,24 @@
     byId('export-modal').addEventListener('click', function (e) {
       if (e.target.id === 'export-modal') closeExportModal();
     });
+    byId('advice-modal').addEventListener('click', function (e) {
+      if (e.target.id === 'advice-modal') closeAdviceModal();
+    });
     document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') { closeDetailModal(); closeExportModal(); }
+      if (e.key === 'Escape') { closeDetailModal(); closeExportModal(); closeAdviceModal(); }
     });
 
     try {
       var savedWm = localStorage.getItem('mr-watermark');
-      if (savedWm) {
+      // 忽略早期模板占位水印（@你的投资专栏 / macroradar.io），统一回落到 site-config.js 的真实账号名
+      if (savedWm && savedWm.indexOf('你的投资专栏') === -1 && savedWm.indexOf('macroradar.io') === -1) {
         state.watermark = savedWm;
         byId('watermark-input').value = savedWm;
         byId('export-watermark-preview').textContent = savedWm;
       }
     } catch (e) { /* ignore */ }
+    byId('watermark-input').value = state.watermark || DEFAULT_WATERMARK;
+    byId('export-watermark-preview').textContent = state.watermark || DEFAULT_WATERMARK;
   }
 
   // ==================== 10. 数据加载与启动 ====================
@@ -1545,16 +1724,28 @@
     }
   }
 
+  async function loadTextData(url) {
+    try {
+      var res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.text();
+    } catch (err) {
+      return '';
+    }
+  }
+
   function renderAll() {
     renderBanner();
     renderDecision();
     renderMethod();
+    renderAbout();
+    renderFollow();
     renderInstTabs();
     renderInstitution(state.inst || Object.keys(instBook())[0]);
     renderAiChain();
 
     var hash = String(location.hash || '').replace('#', '');
-    if (hash === '13f' || hash === 'ai' || hash === 'method') switchMainTab(hash);
+    if (hash === '13f' || hash === 'ai' || hash === 'method' || hash === 'about') switchMainTab(hash);
   }
 
   async function init() {
@@ -1564,12 +1755,14 @@
       loadMacroData(),
       load13fData(),
       loadJsonData('data/signal.json', function (d) { return !!(d && d.regime && d.pillars && d.evidence); }),
-      loadJsonData('data/backtest.json', function (d) { return !!(d && d.buckets && d.curve && d.meta); })
+      loadJsonData('data/backtest.json', function (d) { return !!(d && d.buckets && d.curve && d.meta); }),
+      loadTextData('data/social_post.txt')
     ]);
     state.macro = loaded[0];
     state.inst13f = loaded[1];
     state.signal = loaded[2];
     state.backtest = loaded[3];
+    state.socialPost = loaded[4] || '';
     if (!state.macro) {
       byId('macro-sections-container').innerHTML =
         '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">数据加载失败：请通过本地服务器或线上地址访问（直接双击打开时需保留与 data 目录的相对路径）。</div>';

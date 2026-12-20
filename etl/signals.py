@@ -910,86 +910,190 @@ def apply_confirmation(raw_score: int, subs: list[dict[str, Any]], now_bj: datet
 
 
 # ==================== 文案与建议 ====================
-def build_one_liner(pillar_score: dict[str, dict[str, Any]], ctx: dict[str, Any],
-                    valuation: dict[str, Any], regime: dict[str, Any]) -> str:
-    # 周期短语
-    cycle_parts: list[str] = []
-    diff = ctx.get("pceDiffPp", 0.0)
-    if diff > 0.25:
-        cycle_parts.append("通胀再加速")
-    elif diff < -0.25:
-        cycle_parts.append("通胀降温")
-    else:
-        cycle_parts.append("通胀粘性")
-    fed_state = ctx.get("fedState", "flat")
-    if fed_state == "tightening":
-        cycle_parts.append("联储重启加息")
-    elif fed_state == "easing":
-        cycle_parts.append("联储处于降息周期")
-    else:
-        cycle_parts.append("联储按兵不动")
-    cycle_phrase = " + ".join(cycle_parts)
+def _sub_phrase(s: dict[str, Any], ctx: dict[str, Any]) -> str | None:
+    """把一个子信号翻译成一句人话数据点（不判断好坏，只描述当前读数）。"""
+    sid = s["id"]
+    if sid == "t_spy_ma200":
+        p = ctx.get("spyPctVsSma200")
+        if p is None:
+            return None
+        return f"标普{'高于' if p >= 0 else '低于'} 200 日均线 {abs(p):.1f}%"
+    if sid == "t_ma_slope":
+        p = ctx.get("spySlopePct")
+        if p is None:
+            return None
+        return "200 日均线向上" if p >= 0 else "200 日均线仍在下行"
+    if sid == "t_breadth":
+        c, t = ctx.get("breadthCount"), ctx.get("breadthTotal")
+        if c is None:
+            return None
+        return f"{c}/{t} 个行业站上 200 日均线"
+    if sid == "t_equal_weight":
+        r = ctx.get("rel3mPp")
+        if r is None:
+            return None
+        return f"等权近 3 个月{'跑赢' if r >= 0 else '落后'}市值加权 {abs(r):.1f}pp"
+    if sid == "c_sahm":
+        v = ctx.get("sahm")
+        if v is None:
+            return None
+        tag = "（未触发衰退预警）" if v < 0.3 else ("（触发衰退预警）" if v >= 0.5 else "（警戒边缘）")
+        return f"萨姆规则 {v:.2f}{tag}"
+    if sid == "c_claims":
+        r = ctx.get("claimsRise")
+        if r is None:
+            return None
+        return "初请接近 52 周低点" if r < 1 else f"初请较 52 周低点 +{r:.0f}%"
+    if sid == "c_cfnai":
+        v = ctx.get("cfnai")
+        return None if v is None else f"CFNAI {v:+.2f}"
+    if sid == "c_inflation":
+        d, a = ctx.get("pceDiffPp"), ctx.get("pceAnn3")
+        if d is None or a is None:
+            return None
+        if d > 0.25:
+            return f"核心 PCE 3 个月年化 {a:.1f}% 高于 12 个月同比 {d:+.1f}pp"
+        if d < -0.25:
+            return f"核心 PCE 3 个月年化 {a:.1f}% 低于 12 个月同比（通胀降温）"
+        return f"核心 PCE 通胀动能 {d:+.1f}pp"
+    if sid == "c_fed":
+        state = ctx.get("fedState")
+        last, bps, curve = ctx.get("fedLastMoveDate"), ctx.get("fedLastMoveBps"), ctx.get("curve10y3m")
+        if state == "tightening":
+            if bps and bps > 0 and last:
+                return f"联储重启加息（{last} {bps:+d}bp）"
+            return "联储处于紧缩方向"
+        if state == "easing":
+            return "联储处于降息周期"
+        if ctx.get("invertedRecently") and curve is not None and curve > 0.25:
+            return f"10Y−3M 倒挂后转正至 {curve:+.2f}%"
+        return "联储按兵不动"
+    if sid == "r_hy":
+        c, v = ctx.get("hyChg3mBp"), ctx.get("hyValue")
+        if c is None or v is None:
+            return None
+        if c > 50:
+            return f"HY 利差 3 个月走阔 {c:.0f}bp（当前 {v:.2f}%）"
+        if c < -5:
+            return f"HY 利差 3 个月收窄 {abs(c):.0f}bp（当前 {v:.2f}%）"
+        return f"HY 利差 3 个月基本持平（{v:.2f}%）"
+    if sid == "r_nfci":
+        v = ctx.get("nfci")
+        return None if v is None else f"NFCI {v:+.2f}"
+    if sid == "r_vix_term":
+        r = ctx.get("vixRatio")
+        return None if r is None else f"VIX/3M VIX {r:.2f}"
+    if sid == "r_netliq":
+        c = ctx.get("netLiqChg13wPct")
+        return None if c is None else f"净流动性 13 周 {c:+.1f}%"
+    return None
 
-    risk_score = pillar_score["risk"]["score"]
-    trend_score = pillar_score["trend"]["score"]
-    hy_chg3 = ctx.get("hyChg3mBp")
-    if risk_score >= 60:
-        risk_phrase = "信用利差走阔但流动性仍松" if (hy_chg3 is not None and hy_chg3 > 100) else "信用未破、流动性偏松"
-    elif risk_score >= 45:
-        risk_phrase = "信用边际走弱" if (hy_chg3 is not None and hy_chg3 > 50) else "信用平稳"
-    else:
-        risk_phrase = "信用与波动压力累积"
-    spy_below = ctx.get("spyPctVsSma200") is not None and ctx["spyPctVsSma200"] < 0
-    if trend_score >= 60:
-        trend_phrase = "趋势分化" if spy_below else "趋势仍在"
-    elif trend_score >= 45:
-        trend_phrase = "趋势分歧"
-    else:
-        trend_phrase = "趋势转弱"
 
-    stance = {
-        "aggressive": "正常持有，回调可加",
-        "bullish": "大方向向好，按计划持有",
-        "neutral": "不追高，按计划执行",
-        "defensive": "不追高，保持弹药",
+def build_narrative(subs: list[dict[str, Any]], scores: dict[str, dict[str, Any]], ctx: dict[str, Any],
+                    valuation: dict[str, Any], regime: dict[str, Any], score: int) -> dict[str, Any]:
+    """固定三段式结论文案：利空 / 利多 / 结论，每段一句话；估值规则单独一行，不混进多空。"""
+    bears: list[str] = []
+    bulls: list[str] = []
+    for s in subs:
+        phrase = _sub_phrase(s, ctx)
+        if phrase is None:
+            continue
+        if s["score"] < 0:
+            bears.append(phrase)
+        elif s["score"] > 0:
+            bulls.append(phrase)
+
+    def join_items(items: list[str], limit: int = 4) -> str:
+        if not items:
+            return ""
+        head = "、".join(items[:limit])
+        if len(items) > limit:
+            head += f"等 {len(items)} 项"
+        return head
+
+    b_txt = (join_items(bears) + "。") if bears else "暂无明显利空子信号。"
+    g_txt = (join_items(bulls) + "。") if bulls else "暂无明显利多子信号。"
+    n_bear, n_bull = len(bears), len(bulls)
+    rk = regime["key"]
+    tail = {
+        "aggressive": "回调可加",
+        "bullish": "不追高",
+        "neutral": "不追高、按计划执行",
+        "defensive": "降低进攻性、留足现金/短债",
         "defense": "优先保护本金",
-    }[regime["key"]]
-    positive_risk = risk_score >= 45
-    positive_trend = trend_score >= 45
-    conj = "但" if (positive_risk or positive_trend) and regime["key"] in ("defensive", "neutral") else "且"
-    return f"{cycle_phrase}，估值{valuation['water']}；{conj}{risk_phrase}、{trend_phrase}，{stance}。"
+    }[rk]
+    if rk in ("aggressive", "bullish") and n_bear >= 3:
+        action = f"已有 {n_bear} 项风险信号触发但未达降档阈值，按平时股票仓位的 {regime['pos']} 持有、{tail}"
+    elif rk in ("defensive", "defense"):
+        action = f"按平时股票仓位的 {regime['pos']} 执行、{tail}"
+    else:
+        action = f"按平时股票仓位的 {regime['pos']} 执行、{tail}"
+    c_txt = f"战术分 {score}（{n_bull} 项利多 / {n_bear} 项利空），落在{regime['label']}档——{action}。"
+    text = f"利空：{b_txt} 利多：{g_txt} 结论：{c_txt}"
+    val_rule = ("估值只限制仓位上限、不参与择时（不计入战术分）："
+                f"估值 {valuation['waterLabel']}，10 年预期实际回报约 {valuation['expected10yRealReturnPct']:.1f}%；"
+                f"战术分由趋势 {scores['trend']['score']} / 周期 {scores['cycle']['score']} / 流动性与信用 {scores['risk']['score']} 加权得出。")
+    return {
+        "bearish": b_txt,
+        "bullish": g_txt,
+        "conclusion": c_txt,
+        "text": text,
+        "counts": {"bull": n_bull, "bear": n_bear, "neutral": len(subs) - n_bull - n_bear},
+        "valuationRule": val_rule,
+    }
 
 
 def build_investor_advice(regime: dict[str, Any], valuation: dict[str, Any], quadrant: dict[str, Any],
-                          one_liner: str) -> list[dict[str, str]]:
+                          narrative: dict[str, Any]) -> list[dict[str, Any]]:
     pct = valuation["percentile1950"]
+    cape_txt = f"CAPE {valuation['cape']:.1f}x（1950 年以来 {pct}% 分位，近 20 年 {valuation['percentile20y']}% 分位）"
+    ret_txt = f"10 年预期实际回报约 {valuation['expected10yRealReturnPct']:.1f}%（≈1/CAPE，粗略估计）"
+    erp_txt = f"股债性价比 ERP {valuation['erp']:+.2f}%"
     if pct >= 90:
-        dca = (f"估值处于历史极高位（CAPE {valuation['cape']:.1f}x，1950 年以来 {pct}% 分位，"
-               f"10 年预期实际回报约 {valuation['expected10yRealReturnPct']:.1f}%）：定投不要停，"
+        dca_short = f"估值极贵（{pct}% 分位）：定投不停，新增金额降到平时的 60–80%。"
+        dca = (f"估值处于历史极高位（{cape_txt}，{ret_txt}）：定投不要停，"
                "但可把新增金额降到平时的 60–80%，或把一部分转入短债/货币等待更好赔率。")
     elif pct >= 70:
-        dca = (f"估值偏贵（CAPE {valuation['cape']:.1f}x，{pct}% 分位，10 年预期实际回报约 "
-               f"{valuation['expected10yRealReturnPct']:.1f}%）：定投照常但金额可略降至 80–90%，不额外加杠杆。")
+        dca_short = f"估值偏贵（{pct}% 分位）：定投照常，金额可略降至 80–90%。"
+        dca = (f"估值偏贵（{cape_txt}，{ret_txt}）：定投照常但金额可略降至 80–90%，不额外加杠杆。")
     elif pct >= 40:
-        dca = (f"估值中性（CAPE {valuation['cape']:.1f}x，{pct}% 分位，10 年预期实际回报约 "
-               f"{valuation['expected10yRealReturnPct']:.1f}%）：按原计划定投即可。")
+        dca_short = f"估值中性（{pct}% 分位）：按原计划定投即可。"
+        dca = (f"估值中性（{cape_txt}，{ret_txt}）：按原计划定投即可，无需因为短期档位改变定投节奏。")
     elif pct >= 20:
-        dca = (f"估值偏低（CAPE {valuation['cape']:.1f}x，{pct}% 分位，10 年预期实际回报约 "
-               f"{valuation['expected10yRealReturnPct']:.1f}%）：可保持或略加大定投金额（1.1–1.3 倍）。")
+        dca_short = f"估值偏低（{pct}% 分位）：保持或略加大定投金额。"
+        dca = (f"估值偏低（{cape_txt}，{ret_txt}）：可保持或略加大定投金额（1.1–1.3 倍）。")
     else:
-        dca = (f"估值便宜（CAPE {valuation['cape']:.1f}x，{pct}% 分位，10 年预期实际回报约 "
-               f"{valuation['expected10yRealReturnPct']:.1f}%）：历史赔率占优，可加大定投金额（1.2–1.5 倍）。")
+        dca_short = f"估值便宜（{pct}% 分位）：可加大定投金额至 1.2–1.5 倍。"
+        dca = (f"估值便宜（{cape_txt}，{ret_txt}）：历史赔率占优，可加大定投金额（1.2–1.5 倍）。")
 
-    swing = (f"本周档位 {regime['emoji']} {regime['label']}：按相对你平时的股票仓位 {regime['pos']} 执行。"
-             f"{one_liner} 档位每周五美股收盘后确认一次，只在档位变化或触发快速熔断时调整，避免日内频繁交易。")
+    swing_short = f"{regime['emoji']} {regime['label']}档：按平时股票仓位的 {regime['pos']} 执行。"
+    swing = (f"当前结论：{narrative['conclusion']} "
+             f"档位每周五美股收盘后确认一次，只在档位变化或触发快速熔断时调整，避免日内频繁交易。"
+             f"相对仓位以“你平时正常的股票仓位”为 100% 基准，不是绝对仓位建议。")
 
+    qlabel = quadrant.get("shortLabel") or quadrant["label"].split("（")[0]
+    pick_short = f"{qlabel}象限：占优 {'、'.join(quadrant['winners'][:3])}；避开 {'、'.join(quadrant['losers'][:2])}。"
     pick = (f"增长 × 通胀落在「{quadrant['label']}」象限：历史上相对占优 {('、'.join(quadrant['winners']))}；"
             f"相对落后 {('、'.join(quadrant['losers']))}。可用档位控制总仓位，在占优方向里挑 ETF / 个股，"
-            "当前避开落后方向；四象限只到行业/风格层面，不构成个股买卖指令。")
+            "当前避开落后方向；四象限为风格倾向框架，只到行业/风格层面，不构成个股买卖指令。")
+
     return [
-        {"title": "定投 / 长期持有", "subtitle": "看长期水位", "body": dca},
-        {"title": "调仓位 / 波段", "subtitle": "按档位执行", "body": swing},
-        {"title": "挑 ETF / 个股", "subtitle": "看增长 × 通胀象限", "body": pick},
+        {"key": "dca", "title": "定投 / 长期持有", "subtitle": "看长期水位",
+         "short": dca_short, "body": dca,
+         "points": [cape_txt, ret_txt, erp_txt,
+                    "估值只限制仓位上限，不参与短期择时；档位变化不改变长期定投计划本身。"]},
+        {"key": "swing", "title": "调仓位 / 波段", "subtitle": "按档位执行",
+         "short": swing_short, "body": swing,
+         "points": [narrative["conclusion"],
+                    f"相对仓位：平时股票仓位的 {regime['pos']}（档位 {regime['label']}）。",
+                    "确认频率：每周五美股收盘后；快速熔断条件同时满足时当天降档。",
+                    "升/降档防抖：超过阈值 3 分或连续 2 周达到阈值。"]},
+        {"key": "pick", "title": "挑 ETF / 个股", "subtitle": "看增长 × 通胀象限",
+         "short": pick_short, "body": pick,
+         "points": [f"当前象限：{quadrant['label']}（{quadrant['growthLabel']} / {quadrant['inflationLabel']}）。",
+                    f"历史相对占优：{('、'.join(quadrant['winners']))}。",
+                    f"历史相对落后：{('、'.join(quadrant['losers']))}。",
+                    "只到行业/风格层面；不提供个股买卖指令。"]},
     ]
 
 
@@ -1163,10 +1267,13 @@ def build_brief(macro: dict[str, Any], signal: dict[str, Any]) -> str:
         "== 结论（先看这里） ==",
         f"本周档位：{s['regime']['emoji']} {s['regime']['label']} ｜ 战术分 {s['score']} / 100"
         + (f"（上周 {s['prevWeekScore']}，{s['scoreChange']:+d}）" if s.get("prevWeekScore") is not None else ""),
-        "一句话：" + s["oneLiner"],
+        "利空：" + s["narrative"]["bearish"],
+        "利多：" + s["narrative"]["bullish"],
+        "结论：" + s["narrative"]["conclusion"],
         f"相对仓位：你平时股票仓位的 {s['regime']['pos']}",
         f"长期水位：{s['valuation']['waterLabel']}（CAPE {s['valuation']['cape']:.1f}x，1950 年以来 {s['valuation']['percentile1950']}% 分位，"
         f"近 20 年 {s['valuation']['percentile20y']}% 分位；10 年预期实际回报约 {s['valuation']['expected10yRealReturnPct']:.1f}%）",
+        "规则：估值只限制仓位上限，不参与择时（不计入战术分）。",
         f"增长 × 通胀象限：{s['quadrant']['label']}（占优：{('、'.join(s['quadrant']['winners']))}；落后：{('、'.join(s['quadrant']['losers']))}）",
         "",
         "四大支柱：",
@@ -1265,8 +1372,9 @@ def compute_signal(inputs: dict[str, Any], prices: dict[str, Any], macro: dict[s
 
     changes = build_changes(subs, new_state.get("prevSubSignals") or {})
     triggers = build_triggers(subs, ctx, regime)
-    one_liner = build_one_liner(scores, ctx, valuation, regime)
-    advice = build_investor_advice(regime, valuation, quadrant, one_liner)
+    narrative = build_narrative(subs, scores, ctx, valuation, regime, raw_score)
+    one_liner = narrative["text"]
+    advice = build_investor_advice(regime, valuation, quadrant, narrative)
     evidence = build_evidence(subs, macro_items)
 
     last_change = new_state.get("lastChange")
@@ -1300,6 +1408,7 @@ def compute_signal(inputs: dict[str, Any], prices: dict[str, Any], macro: dict[s
             "oneLiner": regime["oneLiner"],
         },
         "oneLiner": one_liner,
+        "narrative": narrative,
         "valuation": valuation,
         "quadrant": quadrant,
         "pillars": pillars_out,
@@ -1346,8 +1455,11 @@ def build_weekly_report(signal: dict[str, Any]) -> str:
         f"【MacroRadar 决策雷达周报】{s['meta'].get('confirmedWeek') or s['meta'].get('updatedLabel')}",
         f"本周档位：{s['regime']['emoji']} {s['regime']['label']} ｜ 战术分 {s['score']} / 100"
         + (f"（上周 {s['prevWeekScore']}，{s['scoreChange']:+d}）" if s.get('prevWeekScore') is not None else ""),
-        "一句话：" + s["oneLiner"],
+        "利空：" + s["narrative"]["bearish"],
+        "利多：" + s["narrative"]["bullish"],
+        "结论：" + s["narrative"]["conclusion"],
         f"相对仓位：你平时股票仓位的 {s['regime']['pos']}",
+        "估值规则：只限制仓位上限、不参与择时（不计入战术分）",
         f"长期水位：{s['valuation']['waterLabel']} · 10 年预期实际回报约 {s['valuation']['expected10yRealReturnPct']:.1f}%",
         f"增长 × 通胀象限：{s['quadrant']['label']}",
         "",
@@ -1358,6 +1470,31 @@ def build_weekly_report(signal: dict[str, Any]) -> str:
     for t in s["triggers"]:
         lines.append(("✔ " if t["met"] else "· ") + f"[{t['target']}] {t['label']} —— {t['current']}，{t['distance']}")
     lines += ["", f"下次确认：{s['meta']['nextConfirmLabel']}", "模型信号为规则输出，不构成投资建议。", ""]
+    return "\n".join(lines)
+
+
+def build_social_post(signal: dict[str, Any]) -> str:
+    """把每周结论自动转成一篇可直接发布的短文（公众号 / 小红书 / X 通用底稿）。"""
+    s = signal
+    n = s["narrative"]
+    week = s["meta"].get("confirmedWeek") or s["meta"].get("updatedLabel", "")
+    lines = [
+        f"【美股决策雷达｜{week}】{s['regime']['emoji']} {s['regime']['label']} · 战术分 {s['score']}/100",
+        "",
+        "这周模型给出的三句话：",
+        "📉 利空：" + n["bearish"],
+        "📈 利多：" + n["bullish"],
+        "🧭 结论：" + n["conclusion"],
+        "",
+        f"估值放在另一本账：{s['valuation']['waterLabel']}，只限制长期仓位上限、不参与择时。",
+        f"相对你平时的股票仓位：{s['regime']['pos']}；下次确认：{s['meta'].get('nextConfirmLabel', '—')}。",
+        "",
+        "完整规则、分档历史统计与回测：https://xhly92.github.io/MacroRadar/",
+        "（模型信号为规则输出，不构成投资建议）",
+        "",
+        "#美股 #宏观 #ETF #定投 #MacroRadar",
+        "",
+    ]
     return "\n".join(lines)
 
 
@@ -1452,9 +1589,10 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write(out_dir / "signal.json", json.dumps(signal, ensure_ascii=False, indent=2) + "\n")
     atomic_write(out_dir / "daily_brief.txt", brief)
     atomic_write(out_dir / "weekly_report.txt", build_weekly_report(signal))
+    atomic_write(out_dir / "social_post.txt", build_social_post(signal))
     atomic_write(out_dir.parent / "feed.xml", build_feed_xml(signal, new_state))
     atomic_write(state_path, json.dumps(new_state, ensure_ascii=False, indent=2) + "\n")
-    print(f"[done] 已写入 {out_dir / 'signal.json'}、daily_brief.txt、weekly_report.txt、{out_dir.parent / 'feed.xml'} 与 {state_path}")
+    print(f"[done] 已写入 {out_dir / 'signal.json'}、daily_brief.txt、weekly_report.txt、social_post.txt、{out_dir.parent / 'feed.xml'} 与 {state_path}")
     return 0
 
 

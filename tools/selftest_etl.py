@@ -210,6 +210,10 @@ assert all(s["score"] == 1 for s in sig_bull["subSignals"]), [(s["id"], s["score
 assert sig_bull["score"] == 100 and sig_bull["regime"]["key"] == "aggressive", (sig_bull["score"], sig_bull["regime"])
 assert not sig_bull["meta"]["circuitBreak"]["active"]
 assert "本周档位" in brief_bull and brief_bull.index("本周档位") < brief_bull.index("== 指标速览 ==")
+assert {"bearish", "bullish", "conclusion", "valuationRule"} <= set(sig_bull["narrative"]), sig_bull.get("narrative")
+assert sig_bull["narrative"]["bearish"].startswith("暂无明显利空")
+assert all(a.get("short") and a.get("body") and a.get("points") for a in sig_bull["investorAdvice"])
+assert "利空：" in brief_bull and "结论：" in brief_bull and "估值只限制仓位上限" in brief_bull
 print("[signals] bull fixture: 100 → 积极 OK")
 
 # 2) 熊市全 -1 → 战术分 0 → 防守档；三项熔断条件同时满足
@@ -218,6 +222,7 @@ neg = [(s["id"], s["score"]) for s in sig_bear["subSignals"] if s["score"] != -1
 assert not neg, neg
 assert sig_bear["score"] == 0 and sig_bear["regime"]["key"] == "defense", (sig_bear["score"], sig_bear["regime"])
 assert sig_bear["meta"]["circuitBreak"]["active"], sig_bear["meta"]["circuitBreak"]
+assert sig_bear["narrative"]["bearish"] and sig_bear["narrative"]["bullish"].startswith("暂无明显利多")
 print("[signals] bear fixture: 0 → 防守 + 快速熔断 OK")
 
 # 3) 防抖：目标档位仅超阈值 1 分（61 vs 60）→ 本周不升档，连续 2 周才升

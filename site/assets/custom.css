@@ -144,3 +144,34 @@ body {
   .lg\:items-end { align-items: flex-end; }
   .lg\:w-\[380px\] { width: 380px; }
 }
+
+/* V4.1 首屏三段式 / 关注区 / 关于页 / 视觉细节补齐 */
+.bg-slate-50\/70 { background-color: rgb(248 250 252 / 0.7); }
+.bg-white\/75 { background-color: rgb(255 255 255 / 0.75); }
+.dark .dark\:bg-slate-900\/55 { background-color: rgb(15 23 42 / 0.55); }
+.dark .dark\:bg-amber-950\/30 { background-color: rgb(69 26 3 / 0.3); }
+.dark .dark\:border-amber-500\/30 { border-color: rgb(245 158 11 / 0.3); }
+.dark .dark\:border-indigo-900\/60 { border-color: rgb(49 46 129 / 0.6); }
+.dark .dark\:border-slate-800\/70 { border-color: rgb(30 41 59 / 0.7); }
+.dark .dark\:hover\:border-indigo-500\/60:hover { border-color: rgb(99 102 241 / 0.6); }
+.dark .dark\:text-amber-100 { color: #fef3c7; }
+.dark .dark\:text-indigo-50 { color: #eef2ff; }
+.text-amber-900 { color: #78350f; }
+.text-emerald-300 { color: #6ee7b7; }
+.text-rose-300 { color: #fda4af; }
+.hover\:border-indigo-400:hover { border-color: #818cf8; }
+.pl-5 { padding-left: 1.25rem; }
+.w-9 { width: 2.25rem; }
+@media (min-width: 640px) {
+  .sm\:items-start { align-items: flex-start; }
+  .sm\:p-3\.5 { padding: 0.875rem; }
+  .sm\:p-7 { padding: 1.75rem; }
+  .sm\:text-2xl { font-size: 1.5rem; line-height: 2rem; }
+  .sm\:text-xs { font-size: 0.75rem; line-height: 1rem; }
+}
+@media (min-width: 1024px) {
+  .lg\:items-start { align-items: flex-start; }
+  .lg\:w-\[330px\] { width: 330px; }
+}
+/* 预编译 Tailwind 缺少 text-slate-50（曾被 .text-slate-500 子串误判为已覆盖），顶部提示条必须显式定义 */
+.text-slate-50 { color: rgb(248 250 252); }

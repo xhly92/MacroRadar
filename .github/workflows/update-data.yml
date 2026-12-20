@@ -102,7 +102,13 @@ jobs:
           assert 0 <= s['score'] <= 100 and len(s['pillars']) == 4
           assert len(s['subSignals']) == 13, len(s['subSignals'])
           assert len(s['evidence']) >= 20, len(s['evidence'])
+          assert s['narrative']['bearish'] and s['narrative']['bullish'] and s['narrative']['conclusion']
+          assert all(a.get('short') and a.get('body') for a in s['investorAdvice'])
           print('signal.json OK:', s['meta']['updatedLabel'], s['regime']['label'], s['score'], 'confirmedWeek', s['meta'].get('confirmedWeek'))
+
+          post = open('site/data/social_post.txt', encoding='utf-8').read()
+          assert '利空' in post and '结论' in post and len(post) > 120
+          print('social_post.txt OK:', len(post), 'chars')
 
           b = json.load(open('site/data/backtest.json', encoding='utf-8'))
           assert len(b['buckets']) == 5 and len(b['curve']['strategy']) > 300
@@ -115,7 +121,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add site/data/macro.json site/data/daily_brief.txt site/data/13f.json \
             site/data/prices.json site/data/inputs.json site/data/signal.json site/data/backtest.json \
-            site/feed.xml site/data/weekly_report.txt etl/signal_state.json etl/data/cusip_ticker_map.json
+            site/feed.xml site/data/weekly_report.txt site/data/social_post.txt etl/signal_state.json etl/data/cusip_ticker_map.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
