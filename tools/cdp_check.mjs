@@ -54,7 +54,13 @@ await send('Network.enable');
 await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
 await send('Page.navigate', { url: URL + '?t=' + Date.now() });
-await sleep(2400);
+await sleep(1200);
+for (let i = 0; i < 20; i++) {
+  const ready = await evaluate('document.querySelectorAll(".panel-card").length > 0 && !!document.querySelector("#view-switch .panel-view-btn")');
+  if (ready) break;
+  await sleep(500);
+}
+await sleep(700);
 
 const result = {};
 result.title = await evaluate('document.title');
