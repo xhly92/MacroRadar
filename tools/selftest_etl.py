@@ -95,7 +95,9 @@ assert card["value"] == "44.0x" and card["percentile"] >= 90 and card["zone"] in
 assert len(card["spark"]) >= 12 and len(card["hist"]["values"]) >= 120 and len(card["recent"]["values"]) >= 12
 assert "战术分" not in card and "score" not in card and "position" not in card
 assert card["stats"]["lowLabel"] and card["stats"]["medianLabel"] and card["stats"]["highLabel"]
-print("[panel] make_card OK")
+assert card["question"] == "美股长期看贵不贵？" and card["featured"] is True and card["take"]
+assert card["delta"]["plain"] and card["delta"]["plain"] != "0"
+print("[panel] make_card OK, take:", card["take"])
 
 # 3) 概览聚合：分位全 50 → 中性/温和扩张；分位方向反推 → 偏贵/偏紧/偏热
 all_cards = {}
@@ -124,21 +126,34 @@ print("[panel] overview aggregation OK")
 panel_path = ROOT / "site" / "data" / "panel.json"
 if panel_path.exists():
     panel = _json.loads(panel_path.read_text(encoding="utf-8"))
-    assert len(panel["groups"]) == 5 and len(panel["cards"]) == 20 and len(panel["overview"]) == 4
+    assert len(panel["groups"]) == 4 and len(panel["cards"]) == 20 and len(panel["overview"]) == 4
+    assert [len(g["cards"]) for g in panel["groups"]] == [4, 4, 5, 7]
+    featured_total = 0
     for g in panel["groups"]:
-        assert len(g["cards"]) == 4
+        feat = [cid for cid in g["cards"] if panel["cards"][cid].get("featured")]
+        assert len(feat) == 2, (g["id"], feat)
+        featured_total += len(feat)
+    assert featured_total == 8, featured_total
     for cid in panel["cards"]:
         c = panel["cards"][cid]
         assert c["name"] and c["enName"] and c["value"] and c["definition"]
+        assert c.get("question") and c.get("take") and c["delta"].get("plain") is not None, cid
         assert 0 <= c["percentile"] <= 100 and c["tone"] in ("red", "amber", "green", "slate")
         assert len(c["spark"]) >= 12 and len(c["hist"]["values"]) >= 12
         assert c["zone"] and c["asOf"] and c["sourceUrl"].startswith("http")
     blob = _json.dumps(panel, ensure_ascii=False)
     for banned in ("战术分", "相对仓位", "跑赢标普", "降低回撤"):
         assert banned not in blob, banned
-    # 市场情绪分类包含 4 张：FNG / VIX / 200MA / 信用利差
+    # 情绪与走势分类包含 7 张；萨姆规则归位到宏观景气
     sent = next(g for g in panel["groups"] if g["id"] == "sentiment")
-    assert sent["cards"] == ["fng", "vix", "above200", "baa"], sent["cards"]
+    assert sent["cards"] == ["fng", "drawdown", "vix", "above200", "baa", "breadth", "equalweight"], sent["cards"]
+    econ = next(g for g in panel["groups"] if g["id"] == "economy")
+    assert "sahm" in econ["cards"] and panel["cards"]["sahm"]["group"] == "economy"
+    # 反直觉指标不使用“历史 X% 分位”胶囊
+    for cid in ("claims", "drawdown", "sahm", "breadth"):
+        assert panel["cards"][cid].get("badge"), cid
+        assert "分位" not in panel["cards"][cid]["badge"], cid
     print("[panel] panel.json OK:", panel["meta"]["updatedLabel"], "overview", [(o["label"], o["percentile"], o["zone"]) for o in panel["overview"]])
+    print("[panel] takes sample:", {k: panel["cards"][k]["take"] for k in ("cape", "erp", "sahm", "drawdown", "breadth", "nfp")})
 
 print("OK panel: 分位/分区/卡片/概览 全部通过")

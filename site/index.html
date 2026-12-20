@@ -48,9 +48,9 @@
         <button type="button" id="refresh-btn" class="panel-icon-btn" title="重新加载最新数据" aria-label="重新加载最新数据">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
         </button>
-        <label class="panel-search" for="panel-search" title="搜索指标名称或英文缩写">
+        <label class="panel-search" for="panel-search" title="搜索指标名称、英文缩写或人话问题（覆盖全部 20 项）">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
-          <input id="panel-search" type="search" autocomplete="off" placeholder="搜索指标…" aria-label="搜索指标">
+          <input id="panel-search" type="search" autocomplete="off" placeholder="搜索指标或关键词…" aria-label="搜索指标">
         </label>
         <button type="button" data-tab="about" id="tab-btn-about" class="panel-about-btn">关于作者</button>
         <button type="button" id="theme-toggle" class="panel-icon-btn" title="切换深浅色" aria-label="切换深浅色">
@@ -81,8 +81,11 @@
         </p>
       </div>
 
-      <!-- 分类筛选药丸 -->
-      <div id="filter-pills" class="panel-pills" role="tablist" aria-label="指标分类"></div>
+      <!-- 分类筛选药丸 + 精选 / 全部视图切换 -->
+      <div class="panel-toolbar">
+        <div id="filter-pills" class="panel-pills" role="tablist" aria-label="指标分类"></div>
+        <div id="view-switch" class="panel-view-switch" role="group" aria-label="展示范围"></div>
+      </div>
 
       <!-- 第二层：卡片墙（第三层详情改为点击卡片后在屏幕正中弹出的弹窗） -->
       <div class="panel-layout">

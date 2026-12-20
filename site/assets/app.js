@@ -11,6 +11,7 @@
     panel: null,
     inst13f: null,
     activeGroup: 'all',
+    cardView: 'featured',
     search: '',
     selectedId: null,
     detailOpen: false,
@@ -40,6 +41,39 @@
     var groups = (state.panel && state.panel.groups) || [];
     for (var i = 0; i < groups.length; i++) if (groups[i].id === id) return groups[i];
     return null;
+  }
+
+  // 精选 8 项兜底（旧快照缺 featured 字段时仍可用）
+  var FEATURED_FALLBACK = ['cape', 'erp', 'dgs10', 'netliq', 'corecpi', 'nfp', 'fng', 'drawdown'];
+
+  function isFeatured(card) {
+    if (!card) return false;
+    if (card.featured != null) return !!card.featured;
+    return FEATURED_FALLBACK.indexOf(card.id) >= 0;
+  }
+
+  // 以分组里的 cards 列表为准，避免卡片 group 字段与分组表不一致
+  function groupOfCard(card) {
+    if (!card) return {};
+    var groups = (state.panel && state.panel.groups) || [];
+    for (var i = 0; i < groups.length; i++) {
+      if ((groups[i].cards || []).indexOf(card.id) >= 0) return groups[i];
+    }
+    return groupById(card.group) || {};
+  }
+
+  function cardQuestion(card) { return (card && (card.question || card.name)) || ''; }
+
+  function cardBadge(card) {
+    if (card && card.badge) return card.badge;
+    return pctText(card) + ' · ' + card.zone;
+  }
+
+  // 卡片正面的“人话版”环比变化：bps / pp 已在 ETL 翻译为 -0.12% 这类写法
+  function deltaPlainLine(card) {
+    var d = (card && card.delta) || {};
+    if (!d.text || d.text === '0') return '较上月持平';
+    return '较上月 ' + (d.plain || d.text);
   }
 
   function allCards() {
@@ -200,14 +234,34 @@
     }).join('');
   }
 
+  function viewCards() {
+    var list = allCards();
+    if (state.cardView !== 'featured') return list;
+    return list.filter(isFeatured);
+  }
+
+  function renderViewSwitch() {
+    var host = byId('view-switch');
+    if (!host || !state.panel) return;
+    var all = allCards();
+    var featCount = all.filter(isFeatured).length;
+    function btn(view, label, count) {
+      var active = state.cardView === view;
+      return '<button type="button" data-view="' + view + '" class="panel-view-btn' + (active ? ' is-active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '">' + label + ' <span class="opacity-70">' + count + '</span></button>';
+    }
+    host.innerHTML = btn('featured', '精选', featCount + ' 项') + btn('all', '全部', all.length + ' 项');
+  }
+
   function renderFilterPills() {
     var host = byId('filter-pills');
     if (!host || !state.panel) return;
     var groups = state.panel.groups || [];
-    var total = allCards().length;
-    var html = '<button type="button" data-group="all" class="panel-pill' + (state.activeGroup === 'all' ? ' is-active' : '') + '">全部指标 <span class="opacity-75">(' + total + ')</span></button>';
+    var base = viewCards();
+    var html = '<button type="button" data-group="all" class="panel-pill' + (state.activeGroup === 'all' ? ' is-active' : '') + '">全部指标 <span class="opacity-75">(' + base.length + ')</span></button>';
     groups.forEach(function (g) {
-      html += '<button type="button" data-group="' + esc(g.id) + '" class="panel-pill' + (state.activeGroup === g.id ? ' is-active' : '') + '">' + esc(g.label) + ' <span class="opacity-75">(' + g.cards.length + ')</span></button>';
+      var cnt = base.filter(function (c) { return (groupOfCard(c).id || '') === g.id; }).length;
+      if (!cnt) return;
+      html += '<button type="button" data-group="' + esc(g.id) + '" class="panel-pill' + (state.activeGroup === g.id ? ' is-active' : '') + '">' + esc(g.label) + ' <span class="opacity-75">(' + cnt + ')</span></button>';
     });
     host.innerHTML = html;
   }
@@ -216,16 +270,19 @@
 
   function cardMatches(card, group) {
     var q = searchQuery();
-    if (state.activeGroup !== 'all' && card.group !== state.activeGroup) return false;
+    // 搜索时自动覆盖全部指标，不受“精选”范围限制
+    if (state.cardView === 'featured' && !q && !isFeatured(card)) return false;
+    var cg = groupOfCard(card);
+    if (state.activeGroup !== 'all' && cg.id !== state.activeGroup) return false;
     if (!q) return true;
-    var hay = [card.name, card.enName, card.seriesId, card.definition, group ? group.label : ''].join(' ').toLowerCase();
+    var hay = [card.name, card.question, card.enName, card.take, card.seriesId, card.definition, group ? group.label : ''].join(' ').toLowerCase();
     return hay.indexOf(q) >= 0;
   }
 
   function visibleCards() {
     var out = [];
     allCards().forEach(function (c) {
-      if (cardMatches(c, groupById(c.group))) out.push(c);
+      if (cardMatches(c, groupOfCard(c))) out.push(c);
     });
     return out;
   }
@@ -250,19 +307,25 @@
           var active = state.detailOpen && c.id === state.selectedId;
           return '<div class="panel-card-cell" data-card-cell="' + esc(c.id) + '">' +
             '<button type="button" data-card-id="' + esc(c.id) + '" class="panel-card ' + toneClass(c.tone) + (active ? ' is-active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-expanded="' + (active ? 'true' : 'false') + '" aria-haspopup="dialog">' +
-            '<div class="panel-card-name">' + esc(c.name) + '<span class="panel-card-en">' + esc(c.enName) + '</span></div>' +
+            '<div class="panel-card-name">' + esc(cardQuestion(c)) + '<span class="panel-card-en">' + esc(c.name + ' · ' + c.enName) + '</span></div>' +
             '<div class="panel-card-mid">' +
-              '<div class="panel-card-value">' + esc(c.value) + '</div>' +
+              '<div class="panel-card-value-wrap">' +
+                '<div class="panel-card-value">' + esc(c.value) + '</div>' +
+                '<div class="panel-card-chg">' + esc(deltaPlainLine(c)) + '</div>' +
+              '</div>' +
               '<div class="panel-card-spark">' + sparkSvg(c.spark) + '</div>' +
             '</div>' +
-            '<div class="panel-card-pill">' + esc(pctText(c)) + ' · ' + esc(c.zone) + '</div>' +
-            '<div class="panel-card-delta">' + esc(deltaLine(c)) + '</div>' +
+            '<div class="panel-card-pill">' + esc(cardBadge(c)) + '</div>' +
+            (c.take
+              ? '<div class="panel-card-take" title="' + esc(c.take) + '">' + esc(c.take) + '</div>'
+              : '<div class="panel-card-delta">' + esc(deltaLine(c)) + '</div>') +
           '</button></div>';
         }).join('') + '</div></div>';
     });
     if (!shown) {
       html = '<div class="panel-box p-8 text-center text-sm text-slate-500">没有匹配「' + esc(state.search) + '」的指标，试试换个关键词或清空搜索。</div>';
     }
+    host.dataset.view = state.cardView; // 精选视图用 2 列大卡铺满，全部视图用 4 列紧凑卡
     host.innerHTML = html;
     // 卡片墙重建后，如详情浮层仍处于打开状态则重新挂载
     if (state.detailOpen) { renderDetail(); mountDetail(); }
@@ -322,7 +385,7 @@
     var rangeBtns = opts.map(function (k) {
       return '<button type="button" data-range="' + k + '" class="detail-range-btn' + (k === state.detailRange ? ' is-active' : '') + '">' + esc(rangeLabel(card, k)) + '</button>';
     }).join('');
-    var g = groupById(card.group) || {};
+    var g = groupOfCard(card) || {};
     var pctDetail;
     if (card.percentile <= 0) pctDetail = '历史分位 &lt;1%';
     else if (card.percentile >= 100) pctDetail = '历史分位 &gt;99%';
@@ -331,7 +394,8 @@
       '<div class="detail-head">' +
         '<div class="min-w-0">' +
           '<div class="detail-kicker"><span class="detail-dot"></span>指标详情 · ' + esc(g.label || '') + '</div>' +
-          '<h3 id="detail-title" class="detail-title">' + esc(card.name) + '（' + esc(card.enName) + '）</h3>' +
+          '<h3 id="detail-title" class="detail-title">' + esc(cardQuestion(card)) + '</h3>' +
+          '<div class="detail-official">' + esc(card.name) + ' · ' + esc(card.enName) + '</div>' +
           '<div class="detail-sub">' + esc(card.caliber) + '</div>' +
         '</div>' +
         '<button type="button" data-detail-close class="detail-close" aria-label="关闭详情">' +
@@ -345,6 +409,7 @@
         '</div>' +
         '<div class="detail-chip">近 ' + card.percentileWindow + ' 年' + pctDetail + ' · ' + esc(card.zone) + '</div>' +
       '</div>' +
+      (card.take ? '<div class="detail-take">' + esc(card.take) + '</div>' : '') +
       gaugeHtml(card) +
       '<div class="detail-chart-head">' +
         '<div class="detail-chart-title">' + esc(rangeTitle(card, state.detailRange, series)) + '</div>' +
@@ -448,12 +513,15 @@
 
   function buildIndicatorBrief(card) {
     if (!card) return '';
-    var g = groupById(card.group) || {};
-    return [
-      '【MacroRadar 指标底稿】' + card.name + '（' + card.enName + '）',
+    var g = groupOfCard(card) || {};
+    var lines = [
+      '【MacroRadar 指标底稿】' + cardQuestion(card) + ' —— ' + card.name + '（' + card.enName + '）',
       '分组：' + (g.label || '') + ' · 数据截至：' + card.asOf + '（' + card.frequency + '）',
       '读数：' + card.value + ' ｜ 近 ' + card.percentileWindow + ' 年历史分位：' + card.percentile + '% · ' + card.zone,
-      '变化：' + deltaLine(card),
+      '变化：' + deltaPlainLine(card) + '（' + ((card.delta && card.delta.trend) || '区间震荡') + '）',
+    ];
+    if (card.take) lines.push('一句话解读：' + card.take);
+    lines = lines.concat([
       '区间统计：' + card.statsNote,
       '定义：' + card.definition,
       '常见解读：' + card.historyNote,
@@ -461,7 +529,8 @@
       '原始来源：' + card.sourceUrl,
       '',
       '定位：仅整理公开数据与历史分位，不构成任何买卖建议或投资预测。'
-    ].join('\n');
+    ]);
+    return lines.join('\n');
   }
 
   // ==================== 4. 关注作者 / 关于 / 数据说明 ====================
@@ -568,7 +637,7 @@
         '<span class="panel-source-use">' + esc(s.use) + '</span></a>';
     }).join('');
     var rows = allCards().map(function (card) {
-      var g = groupById(card.group) || {};
+      var g = groupOfCard(card) || {};
       return '<tr>' +
         '<td><button type="button" data-jump-card="' + esc(card.id) + '" class="note-link">' + esc(card.name) + ' <span class="text-slate-400 dark:text-slate-500 font-normal">' + esc(card.enName) + '</span></button></td>' +
         '<td>' + esc(g.label || '') + '</td>' +
@@ -845,12 +914,12 @@
   function renderExportPreview() {
     var card = selectedCard();
     if (!card) return;
-    var g = groupById(card.group) || {};
+    var g = groupOfCard(card) || {};
     state.exportTone = card.tone;
     applyExportCanvasClass();
     byId('export-date').textContent = '数据截至 ' + card.asOf;
-    byId('export-name').textContent = card.name;
-    byId('export-en').textContent = card.enName;
+    byId('export-name').textContent = cardQuestion(card);
+    byId('export-en').textContent = card.name + ' · ' + card.enName;
     byId('export-value').textContent = card.value;
     var pctTxt = card.percentile <= 0 ? '<1%' : (card.percentile >= 100 ? '>99%' : card.percentile + '%');
     byId('export-chip').textContent = (g.label || '') + ' · 近 ' + card.percentileWindow + ' 年 ' + pctTxt + ' 分位 · ' + card.zone;
@@ -1033,6 +1102,22 @@
       });
     }
 
+    var viewSwitch = byId('view-switch');
+    if (viewSwitch) {
+      viewSwitch.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-view]');
+        if (!btn) return;
+        var next = btn.dataset.view === 'all' ? 'all' : 'featured';
+        if (state.cardView === next) return;
+        state.cardView = next;
+        try { localStorage.setItem('mr-card-view', next); } catch (err) { /* ignore */ }
+        closeDetail({ restoreFocus: false });
+        renderViewSwitch();
+        renderFilterPills();
+        renderCardWall();
+      });
+    }
+
     var groupsHost = byId('panel-groups');
     if (groupsHost) {
       groupsHost.addEventListener('click', function (e) {
@@ -1094,6 +1179,19 @@
       }
       var jump = e.target.closest('[data-jump-card]');
       if (jump) {
+        var jumpCard = findCard(jump.dataset.jumpCard);
+        // 从数据说明跳转到非精选卡片时，自动切到「全部」视图
+        if (jumpCard && state.cardView === 'featured' && !isFeatured(jumpCard)) {
+          state.cardView = 'all';
+          try { localStorage.setItem('mr-card-view', 'all'); } catch (err2) { /* ignore */ }
+          renderViewSwitch();
+          renderFilterPills();
+        }
+        if (state.activeGroup !== 'all' && jumpCard && groupOfCard(jumpCard).id !== state.activeGroup) {
+          state.activeGroup = 'all';
+          renderFilterPills();
+        }
+        renderCardWall();
         switchMainTab('macro');
         openDetail(jump.dataset.jumpCard, { toggle: false });
         setTimeout(function () {
@@ -1208,7 +1306,8 @@
       state.briefText = results[1] || state.briefText;
       state.socialPost = results[2] || state.socialPost;
       if (!findCard(state.selectedId)) state.selectedId = null;
-      renderHeaderMeta(); renderOverview(); renderFilterPills(); renderCardWall(); renderFollow(); renderNotes(); renderAbout();
+      renderHeaderMeta(); renderOverview(); renderViewSwitch(); renderFilterPills(); renderCardWall(); renderFollow(); renderNotes(); renderAbout();
+      if (state.detailOpen) { renderDetail(); mountDetail(); }
       if (showMsg) showToast('已重新加载最新数据（' + ((state.panel.meta && state.panel.meta.updatedLabel) || '') + '）');
     } catch (err) {
       if (txt) txt.textContent = '同步失败，显示上次结果';
@@ -1220,6 +1319,7 @@
   function renderAll() {
     renderHeaderMeta();
     renderOverview();
+    renderViewSwitch();
     renderFilterPills();
     renderCardWall();
     if (state.detailOpen) { renderDetail(); mountDetail(); }
@@ -1236,6 +1336,8 @@
   async function init() {
     initTheme();
     bindStaticEvents();
+    // 默认只展示「精选 8 项」，用户手动切换后被记住
+    try { state.cardView = localStorage.getItem('mr-card-view') === 'all' ? 'all' : 'featured'; } catch (e) { state.cardView = 'featured'; }
     var loaded = await Promise.all([
       fetchJson('data/panel.json').catch(function () { return null; }),
       fetchText('data/daily_brief.txt'),

@@ -50,6 +50,8 @@ const shot = async (name) => {
 
 await send('Page.enable');
 await send('Runtime.enable');
+await send('Network.enable');
+await send('Network.setCacheDisabled', { cacheDisabled: true });
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
 await send('Page.navigate', { url: URL + '?t=' + Date.now() });
 await sleep(2400);
@@ -59,6 +61,11 @@ result.title = await evaluate('document.title');
 result.cards = await evaluate('document.querySelectorAll(".panel-card").length');
 result.groups = await evaluate('document.querySelectorAll(".panel-group").length');
 result.pills = await evaluate('document.querySelectorAll("#filter-pills .panel-pill").length');
+result.viewSwitchBtns = await evaluate('Array.from(document.querySelectorAll("#view-switch .panel-view-btn")).map(x => x.innerText.replace(/\\s+/g, " ").trim()).join(" | ")');
+result.featuredActiveByDefault = await evaluate('document.querySelector(\'#view-switch [data-view="featured"]\').classList.contains("is-active")');
+result.defaultCardIds = await evaluate('Array.from(document.querySelectorAll(".panel-card")).map(x => x.dataset.cardId).join(",")');
+result.groupLabels = await evaluate('Array.from(document.querySelectorAll(".panel-group-title")).map(x => x.innerText).join(" | ")');
+result.sampleCardText = await evaluate('(function(){var c=document.querySelector(\'[data-card-id="erp"]\');return {q:c.querySelector(".panel-card-name").innerText.replace(/\\n/g," / "),chg:c.querySelector(".panel-card-chg").innerText,pill:c.querySelector(".panel-card-pill").innerText,take:c.querySelector(".panel-card-take").innerText};})()');
 result.overview = await evaluate('document.getElementById("overview-items").innerText.replace(/\\n/g, " | ")');
 result.detailHiddenByDefault = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
 result.activeByDefault = await evaluate('document.querySelectorAll(".panel-card.is-active").length');
@@ -96,6 +103,14 @@ await sleep(250);
 result.toggleCloseBySameCard = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
 result.activeAfterClose = await evaluate('document.querySelectorAll(".panel-card.is-active").length');
 
+// 切换「全部 20 项」：卡片 8 → 20，分组 4 个
+await evaluate('document.querySelector(\'#view-switch [data-view="all"]\').click()');
+await sleep(250);
+result.cardsAfterAll = await evaluate('document.querySelectorAll(".panel-card").length');
+result.allViewActive = await evaluate('document.querySelector(\'#view-switch [data-view="all"]\').classList.contains("is-active")');
+result.pillsAfterAll = await evaluate('document.querySelectorAll("#filter-pills .panel-pill").length');
+await shot('02b-all-dark.png');
+
 // 最右侧卡片（右对齐列）不溢出视口
 await evaluate('document.querySelector(\'[data-card-id="pe"]\').click()');
 await sleep(300);
@@ -111,6 +126,10 @@ await evaluate('document.querySelector(\'[data-group="sentiment"]\').click()');
 await sleep(250);
 result.sentimentCards = await evaluate('Array.from(document.querySelectorAll(".panel-card")).map(x => x.dataset.cardId).join(",")');
 await shot('04-sentiment.png');
+await evaluate('document.querySelector(\'[data-group="economy"]\').click()');
+await sleep(250);
+result.economyCards = await evaluate('Array.from(document.querySelectorAll(".panel-card")).map(x => x.dataset.cardId).join(",")');
+result.sahmBadge = await evaluate('document.querySelector(\'[data-card-id="sahm"] .panel-card-pill\').innerText');
 await evaluate('document.querySelector(\'[data-group="all"]\').click()');
 await evaluate('(function(){var i=document.getElementById("panel-search");i.value="cape";i.dispatchEvent(new Event("input",{bubbles:true}));})()');
 await sleep(200);
@@ -163,13 +182,16 @@ await sleep(350);
 result.aiNodes = await evaluate('document.querySelectorAll("#ai-nodes-container [data-ai-node]").length');
 await shot('10-ai.png');
 
-// 移动端：屏幕居中弹窗
+// 切回「精选 8 项」后再看移动端首屏
+await evaluate('document.querySelector(\'#view-switch [data-view="featured"]\').click()');
+await sleep(250);
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await evaluate('document.getElementById("tab-btn-macro").click(); window.scrollTo(0,0);');
 await sleep(450);
+result.mobileCards = await evaluate('document.querySelectorAll(".panel-card").length');
 result.mobileOverflowX = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 2');
 await shot('11-mobile.png');
-await evaluate('document.querySelector(\'[data-card-id="vix"]\').click()');
+await evaluate('document.querySelector(\'[data-card-id="fng"]\').click()');
 await sleep(350);
 result.mobileModalCentered = await evaluate('(function(){var h=document.getElementById("detail-panel"),r=h.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;return h.classList.contains("is-open") && Math.abs((r.left+r.right)/2-vw/2)<=2 && Math.abs((r.top+r.bottom)/2-vh/2)<=2;})()');
 result.mobileBackdrop = await evaluate('document.getElementById("detail-backdrop").classList.contains("is-open")');

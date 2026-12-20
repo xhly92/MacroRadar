@@ -53,12 +53,35 @@ HEADERS["Accept"] = "application/json,text/plain,*/*"
 SITE_URL = os.environ.get("SITE_URL", "").strip() or "https://xhly92.github.io/MacroRadar/"
 
 GROUPS: list[dict[str, Any]] = [
-    {"id": "valuation", "label": "估值水位", "en": "Valuation", "short": "估值", "cards": ["cape", "divyield", "erp", "pe"]},
+    {"id": "valuation", "label": "估值水位", "en": "Valuation", "short": "估值", "cards": ["cape", "erp", "pe", "divyield"]},
     {"id": "rates", "label": "利率与流动性", "en": "Rates & Liquidity", "short": "利率", "cards": ["dgs10", "netliq", "t10y3m", "realff"]},
-    {"id": "economy", "label": "宏观景气", "en": "Economy", "short": "景气", "cards": ["cfnai", "corecpi", "nfp", "claims"]},
-    {"id": "sentiment", "label": "市场情绪与资金", "en": "Sentiment & Flows", "short": "情绪", "cards": ["fng", "vix", "above200", "baa"]},
-    {"id": "trend", "label": "涨跌与背离", "en": "Trend & Divergence", "short": "趋势", "cards": ["breadth", "equalweight", "drawdown", "sahm"]},
+    {"id": "economy", "label": "宏观景气", "en": "Economy", "short": "景气", "cards": ["corecpi", "nfp", "claims", "cfnai", "sahm"]},
+    {"id": "sentiment", "label": "情绪与走势", "en": "Sentiment & Trend", "short": "情绪", "cards": ["fng", "drawdown", "vix", "above200", "baa", "breadth", "equalweight"]},
 ]
+
+# ==================== 人话标题 / 精选 8 项（每组 2 张） ====================
+PLAIN_META: dict[str, dict[str, Any]] = {
+    "cape": {"question": "美股长期看贵不贵？", "featured": True},
+    "erp": {"question": "买美股比拿美债划算吗？", "featured": True},
+    "pe": {"question": "按近一年利润看贵不贵？", "featured": False},
+    "divyield": {"question": "买标普靠分红能拿多少？", "featured": False},
+    "dgs10": {"question": "无风险利率现在有多高？", "featured": True},
+    "netliq": {"question": "市场里的“水”充不充足？", "featured": True},
+    "t10y3m": {"question": "债市利率倒挂了吗？", "featured": False},
+    "realff": {"question": "扣除通胀后利率紧不紧？", "featured": False},
+    "corecpi": {"question": "物价涨得还快吗？", "featured": True},
+    "nfp": {"question": "企业新招的人多不多？", "featured": True},
+    "claims": {"question": "被裁员领救济的人多吗？", "featured": False},
+    "cfnai": {"question": "美国整体经济冷不冷？", "featured": False},
+    "sahm": {"question": "失业率触发衰退警报了吗？", "featured": False},
+    "fng": {"question": "市场现在是贪婪还是害怕？", "featured": True},
+    "drawdown": {"question": "大盘从最高点跌了多少？", "featured": True},
+    "vix": {"question": "华尔街现在慌不慌？", "featured": False},
+    "above200": {"question": "大盘还在牛熊线上方吗？", "featured": False},
+    "baa": {"question": "债市担心企业违约吗？", "featured": False},
+    "breadth": {"question": "是普涨还是少数板块硬撑？", "featured": False},
+    "equalweight": {"question": "大科技独涨还是中小盘更强？", "featured": False},
+}
 
 CARD_META: dict[str, dict[str, Any]] = {
     # ---------------- 估值水位 ----------------
@@ -326,6 +349,26 @@ def window_stats(s: pd.Series, requested_years: int, latest: float) -> dict[str,
     }
 
 
+def fmt_delta_plain(v: float, fmt: str, digits: int = 2) -> str:
+    """卡片正面用的“人话版”环比变化：把 bps / pp 翻译成普通人看得懂的写法。"""
+    if abs(v) < 10 ** (-(digits + 2)):
+        return "0"
+    if fmt == "x":
+        return f"{v:+.{digits}f}x"
+    if fmt in ("pp", "pct"):
+        return f"{v:+.{digits}f}%"
+    if fmt == "bps":
+        return f"{v:+.2f}%"
+    if fmt == "k":
+        return f"{v:+.0f}K"
+    if fmt == "t":
+        sign = "+" if v > 0 else ("-" if v < 0 else "")
+        return f"{sign}${abs(v):.{digits}f}T"
+    if fmt == "count":
+        return f"{v:+.0f} 个"
+    return f"{v:+.{digits}f}"
+
+
 def build_delta(s: pd.Series, delta_fmt: str, delta_digits: int, eps: float) -> dict[str, Any]:
     s = s.dropna().sort_index()
     end = s.index[-1]
@@ -336,8 +379,9 @@ def build_delta(s: pd.Series, delta_fmt: str, delta_digits: int, eps: float) -> 
     prior3 = float(old3.iloc[-1]) if len(old3) else float(s.iloc[0])
     d3 = float(s.iloc[-1]) - prior3
     text = fmt_delta(d1, delta_fmt, delta_digits)
+    plain = fmt_delta_plain(d1, delta_fmt, delta_digits)
     trend = trend_word(d1, d3, eps)
-    return {"text": text, "trend": trend, "abs": abs(d1)}
+    return {"text": text, "plain": plain, "trend": trend, "abs": abs(d1)}
 
 
 def make_card(cid: str, group: str, s: pd.Series, window: int, zone_fn: Callable[..., tuple[str, str]],
@@ -390,12 +434,21 @@ def make_card(cid: str, group: str, s: pd.Series, window: int, zone_fn: Callable
     else:
         as_of = latest_date.strftime("%Y-%m-%d")
         caliber = f"{latest_date.strftime('%Y-%m-%d')} · 日度"
+    pm = PLAIN_META.get(cid, {})
+    pct_i = int(round(pct))
+    badge_fn = BADGE_OVERRIDE.get(cid)
+    badge = badge_fn(latest, pct_i, zone, stats, info) if badge_fn else None
+    take_fn = PLAIN_TAKE.get(cid)
+    take = take_fn(latest, pct_i, zone, delta, info) if take_fn else ""
     out = {
         "id": cid, "group": group,
         "name": info["name"], "enName": info["en"],
+        "question": pm.get("question") or info["name"],
+        "featured": bool(pm.get("featured")),
+        "take": take, "badge": badge,
         "value": cur_label, "raw": round(latest, 4),
         "fmt": fmt, "digits": digits, "signed": signed, "denom": denom,
-        "percentile": int(round(pct)), "percentileWindow": int(years),
+        "percentile": pct_i, "percentileWindow": int(years),
         "zone": zone, "tone": tone,
         "delta": delta,
         "asOf": as_of, "caliber": caliber, "frequency": {"D": "日度", "W": "周度", "M": "月度"}[info["freq"]],
@@ -669,6 +722,189 @@ def zone_sahm(v, pct, ws, s):
     return "未触发", "green"
 
 
+# ==================== 卡片正面“客观人话解读”与状态胶囊 ====================
+def _delta_sign(delta: dict[str, Any]) -> int:
+    t = str(delta.get("text", "0"))
+    if t.startswith("+"):
+        return 1
+    if t.startswith("-"):
+        return -1
+    return 0
+
+
+def _take_netliq(v, pct, zone, d, info):
+    base = ("美元流动性处于近年偏宽裕区间" if pct >= 75 else
+            "美元流动性中性偏松" if pct >= 55 else
+            "美元流动性处于中性水平" if pct >= 45 else
+            "美元流动性偏紧" if pct >= 25 else "美元流动性紧张")
+    if _delta_sign(d) > 0:
+        return base + "，较上月回升"
+    if _delta_sign(d) < 0:
+        return base + "，较上月回落"
+    return base
+
+
+def _take_fng(v, pct, zone, d, info):
+    mood = ("极度恐惧" if v <= 25 else "偏向谨慎/轻度恐惧" if v <= 45 else "情绪中性" if v <= 55 else
+            "偏向贪婪" if v <= 75 else "极度贪婪")
+    sign, mag = _delta_sign(d), float(d.get("abs", 0.0))
+    if sign > 0:
+        return mood + ("，较上月明显回暖" if mag >= 10 else "，较上月有所回暖")
+    if sign < 0:
+        return mood + ("，较上月明显降温" if mag >= 10 else "，较上月有所降温")
+    return mood + "，较上月基本持平"
+
+
+def _take_breadth(v, pct, zone, d, info):
+    denom = info.get("denom", 11)
+    tail = ("普涨格局较健康" if v >= 10 else "多数板块参与，参与度尚可" if v >= 7 else
+            "涨势分化，参与度一般" if v >= 4 else "多数行业走弱，广度不足")
+    return f"{int(round(v))} / {denom} 个行业站上 200 日线，{tail}"
+
+
+# 每张卡一句 15–25 字的客观事实翻译：只根据当前读数分支，不给买卖建议
+PLAIN_TAKE: dict[str, Callable[..., str]] = {
+    "cape": lambda v, pct, zone, d, info: (
+        f"比历史上 {pct}% 的时候都贵，长期估值偏高" if pct >= 85 else
+        "比历史上多数时候贵，估值偏高" if pct >= 65 else
+        "估值处于历史合理区间" if pct >= 35 else
+        f"比历史上 {100 - pct}% 的时候都便宜，估值偏低"
+    ),
+    "divyield": lambda v, pct, zone, d, info: (
+        "分红回报接近历史最低，股息偏薄" if pct <= 10 else
+        "分红回报低于历史多数时候" if pct <= 30 else
+        "分红回报处于历史中性水平" if pct <= 70 else
+        "分红回报高于历史多数时候"
+    ),
+    "erp": lambda v, pct, zone, d, info: (
+        "股票盈利回报低于美债利率，性价比偏低" if v < 0 else
+        "股票相对美债的额外补偿偏薄" if v < 1.5 else
+        "股票相对美债有合理补偿" if v < 3.5 else
+        "股票相对美债的额外补偿较厚"
+    ),
+    "pe": lambda v, pct, zone, d, info: (
+        f"约 {v:.0f} 倍年利润，" + ("高于历史常态水平" if pct >= 70 else ("处于历史合理水平" if pct >= 35 else "低于历史常态水平"))
+    ),
+    "dgs10": lambda v, pct, zone, d, info: (
+        "站上 5% 关口，无风险利率处于高位" if v >= 5 else
+        "逼近 5% 关口，资金成本与估值压力偏高" if v >= 4.5 else
+        "处于 4% 上方，资金成本偏高" if v >= 4 else
+        "处于中性区间，资金成本适中" if v >= 2.5 else
+        "处于低位区间，资金成本较低"
+    ),
+    "netliq": _take_netliq,
+    "t10y3m": lambda v, pct, zone, d, info: (
+        "短债利率高于长债，曲线已倒挂" if v < 0 else
+        "期限利差很窄，接近倒挂" if v < 0.5 else
+        "长债利率高于短债，未倒挂" if v < 1.5 else
+        "长债利率明显高于短债，曲线陡峭"
+    ),
+    "realff": lambda v, pct, zone, d, info: (
+        "扣除通胀后利率很高，限制性强" if v >= 2 else
+        "实际利率偏高，货币环境偏紧" if v >= 1 else
+        "实际利率略高于零，中性偏紧" if v >= 0 else
+        "实际利率为负，环境偏松" if v >= -1 else
+        "实际利率明显为负，环境宽松"
+    ),
+    "cfnai": lambda v, pct, zone, d, info: (
+        "明显高于趋势线，经济扩张偏强" if v >= 0.5 else
+        "高于趋势线，经济温和扩张" if v >= 0 else
+        "略低于长期均值，扩张动能偏弱" if v >= -0.35 else
+        "明显走弱，出现收缩信号" if v >= -0.7 else
+        "显著低于趋势，经济明显收缩"
+    ),
+    "corecpi": lambda v, pct, zone, d, info: (
+        "通胀明显偏高，远离 2% 目标" if v >= 4 else
+        "高于 2% 目标，通胀仍有黏性" if v >= 2.5 else
+        "略高于 2% 目标，通胀较温和" if v >= 2 else
+        "接近 2% 目标，通胀温和" if v >= 1.5 else
+        "通胀低于 2% 目标"
+    ),
+    "nfp": lambda v, pct, zone, d, info: (
+        f"月均新增约 {v / 10:.0f} 万人，就业增长稳健" if v >= 150 else
+        f"月均新增约 {v / 10:.1f} 万人，就业温和增长" if v >= 50 else
+        f"月均仅增约 {v / 10:.1f} 万人，招工节奏放缓" if v >= 0 else
+        f"月均减少约 {abs(v) / 10:.1f} 万人，就业转弱" if v >= -50 else
+        "月均大幅减少，就业明显收缩"
+    ),
+    "claims": lambda v, pct, zone, d, info: (
+        "申请人数极少，未见裁员潮" if pct <= 15 else
+        "申请人数偏少，就业市场稳健" if pct <= 35 else
+        "申请人数处于常态水平" if pct <= 65 else
+        "申请人数偏高，就业边际走弱" if pct <= 85 else
+        "申请人数激增，裁员压力上升"
+    ),
+    "fng": _take_fng,
+    "vix": lambda v, pct, zone, d, info: (
+        "低于 15，市场很平静" if v < 15 else
+        "低于 20 关口，波动温和" if v < 20 else
+        "站上 20 关口，市场波动偏大" if v < 25 else
+        "明显走高，市场恐慌升温" if v < 35 else
+        "处于极高波动，恐慌情绪浓厚"
+    ),
+    "above200": lambda v, pct, zone, d, info: (
+        "明显高于 200 日均线，中期偏强" if v >= 5 else
+        "运行在 200 日均线上方，中期趋势向上" if v >= 0 else
+        "刚跌破 200 日均线，中期形态转弱" if v >= -5 else
+        "明显低于 200 日均线，中期趋势走弱"
+    ),
+    "baa": lambda v, pct, zone, d, info: (
+        "信用利差处历史低位，债市定价乐观" if pct <= 15 else
+        "信用利差偏低，信用环境平稳" if pct <= 40 else
+        "信用利差处于历史常态" if pct <= 70 else
+        "信用利差走阔，违约担忧升温" if pct <= 90 else
+        "信用利差高企，信用压力较大"
+    ),
+    "breadth": _take_breadth,
+    "equalweight": lambda v, pct, zone, d, info: (
+        "近 3 个月等权大幅跑赢，行情更广泛" if v >= 3 else
+        "近 3 个月等权小幅跑赢，行情较均衡" if v >= 0 else
+        "近 3 个月等权小幅落后，权重股略占优" if v > -3 else
+        "近 3 个月等权明显落后，靠权重股撑指数"
+    ),
+    "drawdown": lambda v, pct, zone, d, info: (
+        "距历史高点不到 2%，接近新高" if v >= -2 else
+        f"距高点回撤 {abs(v):.1f}%，属于小幅回调" if v >= -5 else
+        f"已从高点回撤 {abs(v):.1f}%，处于常规回调区间" if v >= -10 else
+        f"已从高点回撤 {abs(v):.1f}%，属于深度回撤" if v >= -20 else
+        f"已从高点回撤 {abs(v):.1f}%，处于熊市区间"
+    ),
+    "sahm": lambda v, pct, zone, d, info: (
+        "已越过 0.50 警戒线，触发衰退信号" if v >= 0.5 else
+        "接近 0.50 警戒线，需要留意" if v >= 0.3 else
+        "小幅抬升，仍低于 0.50 警戒线" if v >= 0.1 else
+        "远低于 0.50 警戒线，未触发衰退信号"
+    ),
+}
+
+
+def _badge_claims(v, pct, zone, st, info):
+    word = "极低" if pct <= 15 else ("偏低" if pct <= 35 else "中性" if pct <= 65 else "偏高" if pct <= 85 else "极高")
+    return f"{word} · {zone}"
+
+
+def _badge_drawdown(v, pct, zone, st, info):
+    return f"已回调 {abs(v):.1f}%" if v <= -0.5 else f"距高点 {abs(v):.1f}%"
+
+
+def _badge_sahm(v, pct, zone, st, info):
+    return "未触发（警戒线 0.50）" if v < 0.5 else "已触发衰退信号（≥0.50）"
+
+
+def _badge_breadth(v, pct, zone, st, info):
+    return f"{int(round(v))}/{info.get('denom', 11)} 个行业走强"
+
+
+# 反直觉指标不再硬套“历史 X% 分位”，卡片正面只给一种直观口径；分位仍保留在详情里
+BADGE_OVERRIDE: dict[str, Callable[..., str]] = {
+    "claims": _badge_claims,
+    "drawdown": _badge_drawdown,
+    "sahm": _badge_sahm,
+    "breadth": _badge_breadth,
+    "fng": lambda v, pct, zone, st, info: zone,
+}
+
+
 # ==================== 各指标构建 ====================
 def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], list[str]]:
     failed: list[str] = []
@@ -786,7 +1022,7 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
     add("above200", _above200)
     add("baa", lambda: make_card("baa", "sentiment", reg("BAA10Y"), 30, zone_baa, "bps", 0, 0.01))
 
-    # ---- 涨跌与背离 ----
+    # ---- 情绪与走势（含原「涨跌与背离」的广度 / 等权 / 回撤） ----
     def _breadth():
         prices = json.loads((out_dir / "prices.json").read_text(encoding="utf-8"))
         b = prices["breadth"]
@@ -801,7 +1037,7 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
             ser.iloc[-1] = latest
         else:
             ser = pd.concat([ser, pd.Series([latest], index=[pd.Timestamp(prices["meta"]["updatedLabel"])])])
-        card = make_card("breadth", "trend", ser, 20, zone_breadth, "count", 0, 0.5,
+        card = make_card("breadth", "sentiment", ser, 20, zone_breadth, "count", 0, 0.5,
                          value_label=f"{int(latest)} / {int(b['total'])}")
         st = card["stats"]
         card["statsNote"] = (
@@ -827,7 +1063,7 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
             ser.iloc[-1] = latest
         else:
             ser = pd.concat([ser, pd.Series([latest], index=[pd.Timestamp(prices["meta"]["updatedLabel"])])])
-        card = make_card("equalweight", "trend", ser, 20, zone_equalweight, "pp", 1, 0.1)
+        card = make_card("equalweight", "sentiment", ser, 20, zone_equalweight, "pp", 1, 0.1)
         card["asOf"] = prices["meta"].get("updatedLabel", card["asOf"])
         card["caliber"] = f"{card['asOf']} · 日度"
         return card
@@ -836,9 +1072,9 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
     def _drawdown():
         sp = reg("SP500")
         dd = (sp / sp.cummax() - 1.0) * 100.0
-        return make_card("drawdown", "trend", dd.dropna(), 10, zone_drawdown, "pp", 1, 0.1)
+        return make_card("drawdown", "sentiment", dd.dropna(), 10, zone_drawdown, "pp", 1, 0.1)
     add("drawdown", _drawdown)
-    add("sahm", lambda: make_card("sahm", "trend", reg("SAHMREALTIME"), 30, zone_sahm, "num", 2, 0.005))
+    add("sahm", lambda: make_card("sahm", "economy", reg("SAHMREALTIME"), 30, zone_sahm, "num", 2, 0.005))
 
     # 按分组顺序输出 & 校验 20 张
     ordered: dict[str, dict] = {}
@@ -893,9 +1129,13 @@ def build_overview(cards: dict[str, dict]) -> list[dict[str, Any]]:
 def _card_brief(card: dict[str, Any]) -> list[str]:
     d = card["delta"]
     delta_txt = f"较上月 {d['text']}（{d['trend']}）" if d["text"] != "0" else "较上月基本持平"
-    return [
-        f"- {card['name']}（{card['enName']}）：{card['value']} ｜ 近 {card['percentileWindow']} 年 {card['percentile']}% 分位 · {card['zone']} ｜ {delta_txt} ｜ 截至 {card['asOf']}",
-    ]
+    head = f"- {card['name']}（{card['enName']}）"
+    if card.get("question"):
+        head += f"「{card['question']}」"
+    lines = [f"{head}：{card['value']} ｜ 近 {card['percentileWindow']} 年 {card['percentile']}% 分位 · {card['zone']} ｜ {delta_txt} ｜ 截至 {card['asOf']}"]
+    if card.get("take"):
+        lines.append(f"  一句话解读：{card['take']}")
+    return lines
 
 
 def build_brief(meta: dict[str, Any], groups: list[dict[str, Any]], cards: dict[str, dict], overview: list[dict[str, Any]]) -> str:
@@ -941,7 +1181,10 @@ def build_social_post(meta: dict[str, Any], cards: dict[str, dict], overview: li
     picks = ["cape", "dgs10", "corecpi", "vix", "equalweight"]
     for cid in picks:
         c = cards[cid]
-        lines.append(f"· {c['name']}：{c['value']}（近 {c['percentileWindow']} 年 {c['percentile']}% 分位 · {c['zone']}）")
+        if c.get("take"):
+            lines.append(f"· {c.get('question') or c['name']} {c['value']}：{c['take']}")
+        else:
+            lines.append(f"· {c['name']}：{c['value']}（近 {c['percentileWindow']} 年 {c['percentile']}% 分位 · {c['zone']}）")
     lines += [
         "",
         f"完整 20 项指标、历史走势与数据来源：{SITE_URL}",
@@ -988,7 +1231,7 @@ def build_notes(meta: dict[str, Any], cards: dict[str, dict]) -> dict[str, Any]:
     return {
         "positioning": "本站是一个客观数据面板：把散落在多个官方来源的宏观与市场指标整理到同一屏，并在每个读数旁附上历史分位与区间标尺。本站不输出买卖建议、目标价、仓位建议或策略预测；如何解读与决策完全由您自主判断。",
         "percentile": "分位 = 当前值在最近 30 年（数据不足 30 年按可得历史，卡片标注实际窗口）内的百分位排名，使用日/周/月度观测；区间最低/中位/最高与分位使用同一窗口。分位只描述当前值在历史中的相对位置，不代表概率或未来预测。",
-        "zones": "状态胶囊使用客观刻度词（如偏高区间、低位区间、中性偏紧）描述读数位置；部分指标（如期限利差、萨姆规则、VIX）使用常用绝对阈值，不涉及买卖判断。",
+        "zones": "状态胶囊使用客观刻度词（如偏高区间、低位区间、中性偏紧）描述读数位置；部分指标（如期限利差、萨姆规则、VIX）使用常用绝对阈值，不涉及买卖判断。反直觉指标（初请失业金、距高点回撤、萨姆规则、行业广度、CNN 情绪）卡片正面改用客观状态词，历史分位与刻度条在详情弹窗中查看。",
         "updates": "GitHub Actions 每个交易日运行：抓取 FRED / Shiller / CNN / Yahoo 数据并生成 panel.json。单一数据源失败时沿用上一次快照，并在数据状态中提示；页面顶部显示最近同步时间。",
         "sources": sources,
         "columns": ["指标", "分组", "数据源与代码", "频率", "分位窗口", "数据截至"],
@@ -1004,7 +1247,7 @@ def run(out_dir: Path) -> int:
     latest_as_of = max(c.get("asOf", "") for c in cards.values())
     meta = {
         "mode": "live",
-        "version": "5.0.0",
+        "version": "5.2.0",
         "brand": "MacroRadar 美股宏观与市场水位面板",
         "tagline": "一手数据源分类聚合 · 历史分位标尺 · 决策留给你",
         "updatedLabel": now.strftime("%Y-%m-%d"),
