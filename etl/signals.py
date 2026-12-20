@@ -1452,9 +1452,9 @@ def main(argv: list[str] | None = None) -> int:
     atomic_write(out_dir / "signal.json", json.dumps(signal, ensure_ascii=False, indent=2) + "\n")
     atomic_write(out_dir / "daily_brief.txt", brief)
     atomic_write(out_dir / "weekly_report.txt", build_weekly_report(signal))
-    atomic_write(out_dir / "feed.xml", build_feed_xml(signal, new_state))
+    atomic_write(out_dir.parent / "feed.xml", build_feed_xml(signal, new_state))
     atomic_write(state_path, json.dumps(new_state, ensure_ascii=False, indent=2) + "\n")
-    print(f"[done] 已写入 {out_dir / 'signal.json'}、daily_brief.txt、weekly_report.txt、feed.xml 与 {state_path}")
+    print(f"[done] 已写入 {out_dir / 'signal.json'}、daily_brief.txt、weekly_report.txt、{out_dir.parent / 'feed.xml'} 与 {state_path}")
     return 0
 
 

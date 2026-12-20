@@ -55,7 +55,7 @@ jobs:
         run: python -u etl/fetch_prices.py
 
       # 纯函数打分引擎：子信号 → 支柱 → 战术分 → 五档结论（含每周五防抖与快速熔断）
-      # 同时改写 daily_brief.txt（结论在前）、weekly_report.txt 与 site/data/feed.xml
+      # 同时改写 daily_brief.txt（结论在前）、weekly_report.txt 与 site/feed.xml
       - name: Compute decision signal (weekly confirmed)
         run: python -u etl/signals.py
 
@@ -115,7 +115,7 @@ jobs:
           git config user.email "actions@users.noreply.github.com"
           git add site/data/macro.json site/data/daily_brief.txt site/data/13f.json \
             site/data/prices.json site/data/inputs.json site/data/signal.json site/data/backtest.json \
-            site/data/feed.xml site/data/weekly_report.txt etl/signal_state.json etl/data/cusip_ticker_map.json
+            site/feed.xml site/data/weekly_report.txt etl/signal_state.json etl/data/cusip_ticker_map.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else
