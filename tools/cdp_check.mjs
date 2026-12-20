@@ -60,9 +60,9 @@ result.cards = await evaluate('document.querySelectorAll(".panel-card").length')
 result.groups = await evaluate('document.querySelectorAll(".panel-group").length');
 result.pills = await evaluate('document.querySelectorAll("#filter-pills .panel-pill").length');
 result.overview = await evaluate('document.getElementById("overview-items").innerText.replace(/\\n/g, " | ")');
-result.detailTitle = await evaluate('document.getElementById("detail-title").innerText');
-result.detailValue = await evaluate('document.querySelector(".detail-value").innerText');
-result.chartSvg = await evaluate('!!document.querySelector(".detail-chart svg")');
+result.detailHiddenByDefault = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
+result.activeByDefault = await evaluate('document.querySelectorAll(".panel-card.is-active").length');
+result.cardGridFullWidth = await evaluate('Math.round(document.getElementById("panel-groups").getBoundingClientRect().width)');
 result.followChannels = await evaluate('document.querySelectorAll("#follow-zone a[href]").length');
 result.watermark = await evaluate('document.getElementById("watermark-input").value');
 result.overflowX = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 2');
@@ -76,16 +76,35 @@ if (!(await evaluate('document.documentElement.classList.contains("dark")'))) {
 result.darkApplied = await evaluate('document.documentElement.classList.contains("dark")');
 await shot('02-dark.png');
 
-// 点击卡片 → 详情联动 + 区间切换
+// 点击卡片 → 就地弹出详情浮层 + 区间切换
 await evaluate('document.querySelector(\'[data-card-id="dgs10"]\').click()');
 await sleep(350);
+result.popoverOpen = await evaluate('document.getElementById("detail-panel").classList.contains("is-open")');
+result.popoverInCard = await evaluate('!!document.querySelector(\'[data-card-cell="dgs10"] #detail-panel.is-open\')');
 result.cardClickTitle = await evaluate('document.getElementById("detail-title").innerText');
 result.cardClickValue = await evaluate('document.querySelector(".detail-value").innerText');
 result.activeCard = await evaluate('document.querySelector(".panel-card.is-active").getAttribute("data-card-id")');
+result.popoverInsideViewport = await evaluate('(function(){var r=document.getElementById("detail-panel").getBoundingClientRect();return r.left>=0&&r.right<=document.documentElement.clientWidth;})()');
 await evaluate('document.querySelector(\'[data-range="1y"]\').click()');
 await sleep(200);
 result.rangeTitle = await evaluate('document.querySelector(".detail-chart-title").innerText');
 await shot('03-detail-dgs10.png');
+
+// 再次点击同一张卡片 → 收起
+await evaluate('document.querySelector(\'[data-card-id="dgs10"]\').click()');
+await sleep(250);
+result.toggleCloseBySameCard = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
+result.activeAfterClose = await evaluate('document.querySelectorAll(".panel-card.is-active").length');
+
+// 最右侧卡片（右对齐列）不溢出视口
+await evaluate('document.querySelector(\'[data-card-id="pe"]\').click()');
+await sleep(300);
+result.rightColPopoverInViewport = await evaluate('(function(){var r=document.getElementById("detail-panel").getBoundingClientRect();return {ok:r.left>=0&&r.right<=document.documentElement.clientWidth+1,left:Math.round(r.left),right:Math.round(r.right)};})()');
+await shot('03b-detail-rightcol.png');
+// 点击空白处收起
+await evaluate('document.querySelector(".panel-overview").click()');
+await sleep(200);
+result.outsideClickCloses = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
 
 // 分类筛选 + 搜索
 await evaluate('document.querySelector(\'[data-group="sentiment"]\').click()');
@@ -101,7 +120,7 @@ await sleep(150);
 
 // 导出图卡
 await evaluate('document.querySelector(\'[data-card-id="cape"]\').click()');
-await sleep(200);
+await sleep(250);
 await evaluate('document.getElementById("open-export-btn").click()');
 await sleep(450);
 result.exportName = await evaluate('document.getElementById("export-name").innerText');
@@ -144,7 +163,7 @@ await sleep(350);
 result.aiNodes = await evaluate('document.querySelectorAll("#ai-nodes-container [data-ai-node]").length');
 await shot('10-ai.png');
 
-// 移动端
+// 移动端：底部弹层
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await evaluate('document.getElementById("tab-btn-macro").click(); window.scrollTo(0,0);');
 await sleep(450);
@@ -152,9 +171,17 @@ result.mobileOverflowX = await evaluate('document.documentElement.scrollWidth > 
 await shot('11-mobile.png');
 await evaluate('document.querySelector(\'[data-card-id="vix"]\').click()');
 await sleep(350);
-result.mobileDrawerOpen = await evaluate('document.getElementById("detail-panel").classList.contains("is-open")');
+result.mobileSheetOpen = await evaluate('document.getElementById("detail-panel").classList.contains("is-sheet") && document.getElementById("detail-panel").classList.contains("is-open")');
+result.mobileBackdrop = await evaluate('document.getElementById("detail-backdrop").classList.contains("is-open")');
 await shot('12-mobile-detail.png');
-await evaluate('document.querySelector("[data-detail-close]").click()');
+await evaluate('document.getElementById("detail-backdrop").click()');
+await sleep(250);
+result.mobileSheetClosed = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
+
+// 回到桌面，检查移动端关闭后无残留
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
+await sleep(200);
+result.sheetClassCleared = await evaluate('!document.getElementById("detail-panel").classList.contains("is-sheet")');
 
 result.exceptions = exceptions;
 result.consoleErrors = consoleErrors;

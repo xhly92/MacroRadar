@@ -57,7 +57,7 @@
           <svg class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
           <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
         </button>
-        <button type="button" id="open-export-btn" class="panel-icon-btn" title="导出当前指标分享图卡" aria-label="导出当前指标分享图卡">
+        <button type="button" id="open-export-btn" class="panel-icon-btn" title="导出指标分享图卡（默认导出最近查看的指标）" aria-label="导出指标分享图卡">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path></svg>
         </button>
       </div>
@@ -84,7 +84,7 @@
       <!-- 分类筛选药丸 -->
       <div id="filter-pills" class="panel-pills" role="tablist" aria-label="指标分类"></div>
 
-      <!-- 第二层：卡片墙 + 第三层：详情面板 -->
+      <!-- 第二层：卡片墙（第三层详情改为点击卡片后就地弹出的浮层小卡片） -->
       <div class="panel-layout">
         <div class="panel-left">
           <div id="panel-groups" class="space-y-5">
@@ -93,10 +93,12 @@
           <!-- 关注作者（低调，不抢首屏） -->
           <div id="follow-zone"></div>
         </div>
-        <!-- 桌面端右侧固定详情 / 移动端抽屉 -->
-        <aside id="detail-panel" class="panel-right" aria-live="polite"></aside>
       </div>
     </section>
+
+    <!-- 指标详情浮层：桌面端锚定在点击的卡片旁，移动端为底部弹层 -->
+    <div id="detail-backdrop" class="detail-backdrop" aria-hidden="true"></div>
+    <aside id="detail-panel" class="panel-right" aria-live="polite"></aside>
 
     <!-- ==================== TAB 2: 机构 13F ==================== -->
     <section id="view-13f" class="panel-view hidden space-y-5">

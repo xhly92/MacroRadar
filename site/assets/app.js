@@ -12,7 +12,8 @@
     inst13f: null,
     activeGroup: 'all',
     search: '',
-    selectedId: 'cape',
+    selectedId: null,
+    detailOpen: false,
     detailRange: 'long',
     tab: 'macro',
     inst: null,
@@ -246,8 +247,9 @@
       html += '<div class="panel-group" data-group-block="' + esc(g.id) + '">' +
         '<div class="panel-group-title"><span class="bracket">【</span>' + esc(g.label) + ' <span class="en">- ' + esc(g.en) + '</span><span class="bracket">】</span></div>' +
         '<div class="panel-cards">' + cards.map(function (c) {
-          var active = c.id === state.selectedId;
-          return '<button type="button" data-card-id="' + esc(c.id) + '" class="panel-card ' + toneClass(c.tone) + (active ? ' is-active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '">' +
+          var active = state.detailOpen && c.id === state.selectedId;
+          return '<div class="panel-card-cell" data-card-cell="' + esc(c.id) + '">' +
+            '<button type="button" data-card-id="' + esc(c.id) + '" class="panel-card ' + toneClass(c.tone) + (active ? ' is-active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-expanded="' + (active ? 'true' : 'false') + '" aria-haspopup="dialog">' +
             '<div class="panel-card-name">' + esc(c.name) + '<span class="panel-card-en">' + esc(c.enName) + '</span></div>' +
             '<div class="panel-card-mid">' +
               '<div class="panel-card-value">' + esc(c.value) + '</div>' +
@@ -255,13 +257,24 @@
             '</div>' +
             '<div class="panel-card-pill">' + esc(pctText(c)) + ' · ' + esc(c.zone) + '</div>' +
             '<div class="panel-card-delta">' + esc(deltaLine(c)) + '</div>' +
-          '</button>';
+          '</button></div>';
         }).join('') + '</div></div>';
     });
     if (!shown) {
       html = '<div class="panel-box p-8 text-center text-sm text-slate-500">没有匹配「' + esc(state.search) + '」的指标，试试换个关键词或清空搜索。</div>';
     }
     host.innerHTML = html;
+    // 卡片墙重建后，如详情浮层仍处于打开状态则重新挂载
+    if (state.detailOpen) { renderDetail(); mountDetail(); }
+  }
+
+  function syncActiveCard() {
+    Array.prototype.forEach.call(document.querySelectorAll('[data-card-id]'), function (btn) {
+      var active = !!state.detailOpen && btn.dataset.cardId === state.selectedId;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+      btn.setAttribute('aria-expanded', active ? 'true' : 'false');
+    });
   }
 
   // ==================== 3. 指标详情（第三层） ====================
@@ -337,16 +350,16 @@
         '<div class="detail-chart-title">' + esc(rangeTitle(card, state.detailRange, series)) + '</div>' +
         '<div class="detail-range">' + rangeBtns + '</div>' +
       '</div>' +
-      '<div class="detail-chart">' + buildLineChart(series.labels, series.values, card) + '</div>' +
+      '<div class="detail-chart">' + buildLineChart(series.labels, series.values, card, { height: 176 }) + '</div>' +
       '<div class="detail-notes">' +
         '<div class="detail-notes-title">投研常识与参考</div>' +
         '<p><span class="detail-tag">【定义与逻辑】</span>' + esc(card.definition) + '</p>' +
         '<p><span class="detail-tag">【历史标尺】</span>' + esc(card.statsNote) + esc(card.historyNote) + '</p>' +
       '</div>' +
       '<div class="detail-actions">' +
-        '<button type="button" data-copy-indicator class="detail-btn-ghost">' +
+        '<button type="button" data-copy-indicator class="detail-btn-ghost" title="复制完整指标底稿，可直接粘贴给 AI 或笔记">' +
           '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>' +
-          '<span>复制指标底稿（用于 AI / 笔记）</span></button>' +
+          '<span>复制指标底稿</span></button>' +
         '<button type="button" data-open-export class="detail-btn-primary">' +
           '<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path></svg>' +
           '<span>导出分享图卡</span></button>' +
@@ -355,42 +368,122 @@
     '</div>';
   }
 
-  function isMobileLayout() { return window.matchMedia('(max-width: 1120px)').matches; }
+  // ==================== 3.1 详情浮层：点击卡片就地弹出，不再常驻占位 ====================
+  var DETAIL_SHEET_MQ = '(max-width: 720px)';
+  function isSheetLayout() { return window.matchMedia(DETAIL_SHEET_MQ).matches; }
 
-  function openDetailOverlay() {
+  function closeDetail(opts) {
+    opts = opts || {};
+    var wasOpen = state.detailOpen;
     var host = byId('detail-panel');
+    var backdrop = byId('detail-backdrop');
+    var focusWasInside = !!(host && document.activeElement && host.contains(document.activeElement));
+    state.detailOpen = false;
+    if (host) {
+      host.classList.remove('is-open', 'is-above', 'is-sheet');
+      host.style.left = '';
+      host.style.removeProperty('--arrow-x');
+      host.style.removeProperty('--pop-max');
+      host.setAttribute('role', 'dialog');
+      host.removeAttribute('aria-modal');
+      if (host.parentNode !== document.body) document.body.appendChild(host);
+    }
+    if (backdrop) backdrop.classList.remove('is-open');
+    document.body.classList.remove('detail-sheet-open');
+    syncActiveCard();
+    if (wasOpen && opts.restoreFocus !== false && state.selectedId) {
+      var ae = document.activeElement;
+      var shouldRestore = focusWasInside || !ae || ae === document.body;
+      if (shouldRestore) {
+        var anchor = document.querySelector('[data-card-cell="' + state.selectedId + '"] [data-card-id]');
+        if (anchor && anchor.focus) { try { anchor.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
+      }
+    }
+  }
+
+  function mountDetail() {
+    var host = byId('detail-panel');
+    var backdrop = byId('detail-backdrop');
     if (!host) return;
+    var sheet = isSheetLayout();
+    var cell = sheet ? null : document.querySelector('[data-card-cell="' + state.selectedId + '"]');
+    if (!cell) { sheet = true; }
+    var card = findCard(state.selectedId);
+    host.setAttribute('role', 'dialog');
+    host.setAttribute('aria-label', (card ? card.name : '指标') + ' 详情');
+    if (sheet) {
+      host.classList.add('is-sheet');
+      host.classList.remove('is-above');
+      host.setAttribute('aria-modal', 'true');
+      host.style.left = '';
+      host.style.removeProperty('--arrow-x');
+      host.style.removeProperty('--pop-max');
+      if (host.parentNode !== document.body) document.body.appendChild(host);
+      if (backdrop) backdrop.classList.add('is-open');
+      document.body.classList.add('detail-sheet-open');
+    } else {
+      host.classList.remove('is-sheet');
+      host.removeAttribute('aria-modal');
+      document.body.classList.remove('detail-sheet-open');
+      if (backdrop) backdrop.classList.remove('is-open');
+      if (host.parentNode !== cell) cell.appendChild(host);
+    }
     host.classList.add('is-open');
-    document.body.classList.add('detail-open');
+    if (!sheet) positionPopover();
   }
 
-  function closeDetailOverlay() {
+  function positionPopover() {
     var host = byId('detail-panel');
-    if (host) host.classList.remove('is-open');
-    document.body.classList.remove('detail-open');
+    if (!host || !host.parentNode || !host.parentNode.classList || !host.parentNode.classList.contains('panel-card-cell')) return;
+    var cell = host.parentNode;
+    var rect = cell.getBoundingClientRect();
+    var vw = document.documentElement.clientWidth || window.innerWidth;
+    var vh = window.innerHeight || document.documentElement.clientHeight;
+    var pw = host.offsetWidth || 448;
+    var margin = 12;
+    var cardCenter = rect.left + rect.width / 2;
+    var left = clamp(cardCenter - pw / 2, margin, Math.max(margin, vw - margin - pw));
+    host.style.left = Math.round(left - rect.left) + 'px';
+    host.style.setProperty('--arrow-x', Math.round(clamp(cardCenter - left, 20, pw - 20)) + 'px');
+    // 默认向下弹出；下方空间不足且上方明显更宽裕时翻转到卡片上方
+    host.classList.remove('is-above');
+    host.style.removeProperty('--pop-max');
+    var ph = host.offsetHeight;
+    // 顶部吸附导航会盖住浮层，计算上方可用空间时要扣掉导航高度
+    var header = document.querySelector('.panel-header');
+    var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
+    var below = vh - rect.bottom - 20;
+    var above = rect.top - 10 - Math.max(headerBottom, 8) - 8;
+    var preferAbove = below < ph && above > below + 60;
+    if (preferAbove) host.classList.add('is-above');
+    // 无论朝哪边弹出，都把浮层限制在当前可见空间内，超出部分在浮层内部滚动
+    var avail = preferAbove ? above : below;
+    if (ph > avail && avail > 0) host.style.setProperty('--pop-max', Math.max(220, Math.floor(avail)) + 'px');
   }
 
-  function selectCard(id, openMobile) {
+  function openDetail(id, opts) {
+    opts = opts || {};
     var card = findCard(id);
     if (!card) return;
+    if (state.detailOpen && state.selectedId === id && opts.toggle !== false) { closeDetail(); return; }
     state.selectedId = id;
-    var opts = rangeOptions(card);
-    state.detailRange = opts[opts.length - 1];
-    renderCardWall();
+    state.detailOpen = true;
+    var ropts = rangeOptions(card);
+    state.detailRange = ropts[ropts.length - 1];
+    syncActiveCard();
     renderDetail();
-    if (openMobile && isMobileLayout()) openDetailOverlay();
+    mountDetail();
+    var host = byId('detail-panel');
+    var closeBtn = host && host.querySelector('[data-detail-close]');
+    if (closeBtn && closeBtn.focus) { try { closeBtn.focus({ preventScroll: true }); } catch (e) { /* ignore */ } }
   }
 
+  function closeDetailOverlay() { closeDetail(); }
+
   function applyFilters() {
+    closeDetail({ restoreFocus: false });
     renderFilterPills();
-    var vis = visibleCards();
-    if (vis.length && !vis.some(function (c) { return c.id === state.selectedId; })) {
-      state.selectedId = vis[0].id;
-      var opts = rangeOptions(vis[0]);
-      state.detailRange = opts[opts.length - 1];
-    }
     renderCardWall();
-    renderDetail();
   }
 
   function buildIndicatorBrief(card) {
@@ -635,7 +728,9 @@
     var keys = Object.keys(inst);
     var data = inst[instKey] || inst[keys[0]];
     if (!data) {
-      host.innerHTML = '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">13F 数据尚未生成或加载失败：请通过本地服务器或线上地址访问，或运行 <code class="font-mono text-xs">python etl/fetch_13f.py</code> 后刷新。</div>';
+      host.innerHTML = state.inst13f
+        ? '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">13F 数据尚未生成或加载失败：请通过本地服务器或线上地址访问，或运行 <code class="font-mono text-xs">python etl/fetch_13f.py</code> 后刷新。</div>'
+        : '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">13F 数据加载中……</div>';
       return;
     }
     state.inst = data.id || instKey;
@@ -982,18 +1077,30 @@
     if (groupsHost) {
       groupsHost.addEventListener('click', function (e) {
         var cardBtn = e.target.closest('[data-card-id]');
-        if (cardBtn) selectCard(cardBtn.dataset.cardId, true);
+        if (cardBtn) openDetail(cardBtn.dataset.cardId);
       });
     }
+
+    var backdrop = byId('detail-backdrop');
+    if (backdrop) backdrop.addEventListener('click', function () { closeDetail(); });
+
+    var resizeTimer = null;
+    window.addEventListener('resize', function () {
+      if (!state.detailOpen) return;
+      clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function () { if (state.detailOpen) mountDetail(); }, 80);
+    });
 
     var detail = byId('detail-panel');
     if (detail) {
       detail.addEventListener('click', function (e) {
+        // 浮层内点击由下方逻辑处理，阻止冒泡避免被“点击外部关闭”误判（区间切换会重绘按钮导致目标脱离文档）
+        e.stopPropagation();
         if (e.target === detail) { closeDetailOverlay(); return; }
         var closeBtn = e.target.closest('[data-detail-close]');
         if (closeBtn) { closeDetailOverlay(); return; }
         var rangeBtn = e.target.closest('[data-range]');
-        if (rangeBtn) { state.detailRange = rangeBtn.dataset.range; renderDetail(); return; }
+        if (rangeBtn) { state.detailRange = rangeBtn.dataset.range; renderDetail(); if (state.detailOpen && !isSheetLayout()) positionPopover(); return; }
         var copyBtn = e.target.closest('[data-copy-indicator]');
         if (copyBtn) { copyText(buildIndicatorBrief(selectedCard()), '已复制指标底稿，可直接粘贴给 AI 或笔记'); return; }
         var exportBtn = e.target.closest('[data-open-export]');
@@ -1002,6 +1109,7 @@
     }
 
     document.addEventListener('click', function (e) {
+      if (!document.contains(e.target)) return;
       var tabEl = e.target.closest('[data-tab]');
       if (tabEl) {
         e.preventDefault();
@@ -1025,15 +1133,22 @@
       var jump = e.target.closest('[data-jump-card]');
       if (jump) {
         switchMainTab('macro');
-        selectCard(jump.dataset.jumpCard, false);
+        openDetail(jump.dataset.jumpCard, { toggle: false });
         setTimeout(function () {
-          var el = document.querySelector('[data-card-id="' + jump.dataset.jumpCard + '"]');
+          var el = document.querySelector('[data-card-cell="' + jump.dataset.jumpCard + '"]');
           if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 40);
         return;
       }
       var closeModal = e.target.closest('[data-close-modal="export"]');
       if (closeModal) { closeExportModal(); return; }
+      // 点击浮层和卡片以外的区域时收起详情
+      if (state.detailOpen) {
+        if (e.target.closest('#detail-panel')) return;
+        if (e.target.closest('[data-card-id]')) return;
+        if (e.target.closest('#export-modal')) return;
+        closeDetail();
+      }
     });
 
     var instTabs = byId('inst-tabs');
@@ -1130,8 +1245,8 @@
       state.panel = results[0];
       state.briefText = results[1] || state.briefText;
       state.socialPost = results[2] || state.socialPost;
-      if (!findCard(state.selectedId)) state.selectedId = 'cape';
-      renderHeaderMeta(); renderOverview(); renderFilterPills(); renderCardWall(); renderDetail(); renderFollow(); renderNotes(); renderAbout();
+      if (!findCard(state.selectedId)) state.selectedId = null;
+      renderHeaderMeta(); renderOverview(); renderFilterPills(); renderCardWall(); renderFollow(); renderNotes(); renderAbout();
       if (showMsg) showToast('已重新加载最新数据（' + ((state.panel.meta && state.panel.meta.updatedLabel) || '') + '）');
     } catch (err) {
       if (txt) txt.textContent = '同步失败，显示上次结果';
@@ -1145,7 +1260,7 @@
     renderOverview();
     renderFilterPills();
     renderCardWall();
-    renderDetail();
+    if (state.detailOpen) { renderDetail(); mountDetail(); }
     renderFollow();
     renderNotes();
     renderAbout();
@@ -1161,21 +1276,19 @@
     bindStaticEvents();
     var loaded = await Promise.all([
       fetchJson('data/panel.json').catch(function () { return null; }),
-      fetchJson('data/13f.json').catch(function () { return null; }),
       fetchText('data/daily_brief.txt'),
       fetchText('data/social_post.txt')
     ]);
     state.panel = loaded[0];
-    state.inst13f = loaded[1];
-    state.briefText = loaded[2] || '';
-    state.socialPost = loaded[3] || '';
-    if (state.panel && state.panel.cards) {
-      state.selectedId = 'cape';
-      var base = findCard('cape') || selectedCard() || {};
-      var opts = rangeOptions(base);
-      state.detailRange = opts[opts.length - 1];
-    }
+    state.briefText = loaded[1] || '';
+    state.socialPost = loaded[2] || '';
     renderAll();
+    // 13F 数据体积较大且只服务于「机构 13F」页，放到宏观首屏渲染之后异步加载，避免拖慢首屏
+    fetchJson('data/13f.json').catch(function () { return null; }).then(function (d) {
+      state.inst13f = d;
+      renderInstTabs();
+      renderInstitution(state.inst || Object.keys(instBook())[0]);
+    });
   }
 
   if (document.readyState === 'loading') {
