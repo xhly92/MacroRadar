@@ -2,8 +2,8 @@
   "meta": {
     "mode": "live",
     "version": "2.0.0",
-    "generatedAt": "2026-12-20T16:19:18+08:00",
-    "updatedLabel": "2026-12-20 16:19",
+    "generatedAt": "2026-12-20T17:13:01+08:00",
+    "updatedLabel": "2026-12-20 17:13",
     "source": "SEC EDGAR 13F-HR (data.sec.gov)",
     "reportPeriod": "2026-09-30",
     "filedThrough": "2026-11-16",
@@ -4070,11 +4070,11 @@
           "ticker": "SPY"
         },
         {
-          "id": "464287655|Put|SH",
+          "id": "464287655|Call|SH",
           "issuer": "Ishares Tr",
           "cusip": "464287655",
-          "type": "Put期权",
-          "putCall": "Put",
+          "type": "Call期权",
+          "putCall": "Call",
           "shares": 732400,
           "value": 220049580,
           "valueLabel": "$220M",
@@ -4085,11 +4085,11 @@
           "ticker": "IWM"
         },
         {
-          "id": "464287655|Call|SH",
+          "id": "464287655|Put|SH",
           "issuer": "Ishares Tr",
           "cusip": "464287655",
-          "type": "Call期权",
-          "putCall": "Call",
+          "type": "Put期权",
+          "putCall": "Put",
           "shares": 732400,
           "value": 220049580,
           "valueLabel": "$220M",
