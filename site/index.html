@@ -3,8 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>宏观雷达 MacroRadar · 美股一手数据聚合看板</title>
-  <meta name="description" content="把散落在 FRED、Shiller 等官方源的美股宏观与估值硬核指标浓缩到一屏：历史分位、红绿灯状态、官方溯源与一键导出分享卡片。">
+  <title>决策雷达 MacroRadar · 美股宏观规则信号与历史统计</title>
+  <meta name="description" content="先给结论再给证据：一个档位 + 战术分 + 一句话结论；规则公开、有 1990 年以来回测，数据来自 FRED、Shiller 与 Yahoo Finance。">
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f172a'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23fff' stroke-width='1.6' opacity='.4'/%3E%3Ccircle cx='12' cy='12' r='3.6' fill='none' stroke='%23fff' stroke-width='1.6' opacity='.7'/%3E%3Cpath d='M12 12l4.4-4.4' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='%23fff'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/tailwind.css">
@@ -40,16 +40,19 @@
           </div>
         </div>
 
-        <!-- 中间：3 个可切换 Tab -->
+        <!-- 中间：可切换 Tab -->
         <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 overflow-x-auto">
           <button data-tab="macro" id="tab-btn-macro" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
-            宏观与估值 <span class="text-[10px] text-indigo-600 dark:text-indigo-400 ml-0.5 font-semibold">V1.0</span>
+            决策雷达 <span class="text-[10px] text-indigo-600 dark:text-indigo-400 ml-0.5 font-semibold">V4.0</span>
           </button>
           <button data-tab="13f" id="tab-btn-13f" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
             13F 机构异动 <span class="text-[10px] opacity-70 ml-0.5">V2.0</span>
           </button>
           <button data-tab="ai" id="tab-btn-ai" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
             AI 产业链图谱 <span class="text-[10px] opacity-70 ml-0.5">V3.0</span>
+          </button>
+          <button data-tab="method" id="tab-btn-method" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
+            方法论与回测 <span class="text-[10px] opacity-70 ml-0.5">规则公开</span>
           </button>
         </nav>
 
@@ -68,7 +71,7 @@
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
             </svg>
-            <span>导出今日宏观卡片</span>
+            <span>导出本周决策卡片</span>
           </button>
         </div>
       </div>
@@ -78,36 +81,54 @@
   <!-- 主内容区 -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
 
-    <!-- ==================== TAB 1: 宏观与估值 V1.0 ==================== -->
-    <section id="view-macro" class="space-y-6">
-      <!-- 顶部 3 秒市场温度总览条 -->
-      <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm">
-        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div class="flex items-center gap-2.5 text-xs sm:text-sm text-slate-600 dark:text-slate-400">
-            <span class="inline-flex items-center justify-center w-5 h-5 rounded-full bg-emerald-50 dark:bg-emerald-500/15 text-emerald-600 dark:text-emerald-400">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-              </svg>
-            </span>
-            <span id="overview-verified" class="font-medium text-slate-800 dark:text-slate-200">数据已核验</span>
-            <span class="text-slate-300 dark:text-slate-700">·</span>
-            <span id="overview-updated" class="tabular-nums">正在读取数据…</span>
-          </div>
-          <!-- 3 个核心红绿灯状态标签（由 JS 渲染） -->
-          <div id="overview-tags" class="flex flex-wrap items-center gap-2"></div>
-        </div>
-
-        <!-- 模块筛选药丸按钮（由 JS 按模块自动生成） -->
-        <div class="mt-4 pt-4 border-t border-slate-100 dark:border-slate-800/80 flex items-center gap-2 overflow-x-auto pb-1">
-          <span class="text-xs text-slate-400 dark:text-slate-500 mr-1 shrink-0">模块筛选：</span>
-          <div id="filter-pills" class="flex items-center gap-2"></div>
-        </div>
+    <!-- ==================== TAB 1: 决策雷达 V4.0（默认首页） ==================== -->
+    <section id="view-macro" class="space-y-5">
+      <!-- A. 结论卡（首屏 10 秒看完） -->
+      <div id="decision-card" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
+        <div class="text-sm text-slate-400">决策雷达加载中……</div>
       </div>
+      <!-- B. 你是哪类投资者？（三栏） -->
+      <div id="decision-advice" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
+      <!-- C. 四大支柱仪表 -->
+      <div id="decision-pillars" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm"></div>
+      <!-- D 本周变化 + E 触发条件 -->
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div id="decision-changes" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"></div>
+        <div id="decision-triggers" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"></div>
+      </div>
+      <!-- F. 历史上类似情况 -->
+      <div id="decision-history" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"></div>
+      <!-- G. 证据层（可折叠，按四大支柱重新分组） -->
+      <details id="evidence-details" open class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
+        <summary class="cursor-pointer select-none px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
+              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">G</span>
+              证据层 · 按四大支柱分组
+            </h2>
+            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">每张卡片含「方向」标签与「对档位的贡献 +1 / 0 / −1」；点击任意卡片看放大走势与核实底稿</p>
+          </div>
+          <span class="text-xs text-slate-400 dark:text-slate-500">展开 / 收起</span>
+        </summary>
+        <div class="px-5 pb-5 space-y-4 border-t border-slate-100 dark:border-slate-800/80 pt-4">
+          <div class="flex items-center gap-2 overflow-x-auto pb-1">
+            <span class="text-xs text-slate-400 dark:text-slate-500 mr-1 shrink-0">支柱筛选：</span>
+            <div id="evidence-pills" class="flex items-center gap-2"></div>
+          </div>
+          <div id="macro-sections-container" class="space-y-8">
+            <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">
+              证据数据加载中……
+            </div>
+          </div>
+        </div>
+      </details>
+    </section>
 
-      <!-- 四大指标区块容器（由 JS 根据数据渲染） -->
-      <div id="macro-sections-container" class="space-y-8">
+    <!-- ==================== TAB 4: 方法论与回测 V4.0 ==================== -->
+    <section id="view-method" class="hidden space-y-6">
+      <div id="method-content" class="space-y-6">
         <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">
-          数据加载中……
+          方法论与回测数据加载中……
         </div>
       </div>
     </section>
@@ -155,7 +176,7 @@
   <footer class="mt-12 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-card-dark/40">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-slate-500 dark:text-slate-400">
       <p id="footer-disclaimer">本站仅聚合公开官方统计数据与历史分位计算，不构成任何投资建议。</p>
-      <p class="tabular-nums shrink-0">© 2026 宏观雷达 MacroRadar</p>
+      <div class="flex items-center gap-3 shrink-0"><a href="feed.xml" target="_blank" rel="noopener noreferrer" class="text-indigo-600 dark:text-indigo-400 hover:underline">RSS 订阅周报</a><span class="tabular-nums">© 2026 决策雷达 MacroRadar</span></div>
     </div>
   </footer>
 
@@ -224,8 +245,8 @@
     <div class="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
       <div class="sticky top-0 z-10 bg-white/95 dark:bg-card-dark/95 backdrop-blur px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">导出今日宏观卡片 · 内容创作工作流</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">支持横竖双尺寸切换与自定义水印，直接导出高清 PNG 或复制核实底稿衔接 AI 写帖</p>
+          <h3 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">导出本周决策卡片 · 内容创作工作流</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">结论在最前：档位、战术分、一句话结论与触发条件；支持横竖双尺寸切换，导出 2x 高清 PNG 或复制核实底稿</p>
         </div>
         <button data-close-modal="export" aria-label="关闭" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -254,18 +275,20 @@
               <div>
                 <div class="flex items-center gap-2">
                   <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-                  <span class="text-xs font-semibold tracking-wider uppercase text-indigo-300">MacroRadar · 美股宏观温度计</span>
+                  <span class="text-xs font-semibold tracking-wider uppercase text-indigo-300">MacroRadar · 美股决策雷达</span>
                 </div>
-                <h4 class="text-lg sm:text-xl font-bold mt-1 tracking-tight">美股一手宏观与估值红绿灯</h4>
+                <h4 class="text-lg sm:text-xl font-bold mt-1 tracking-tight">本周档位 · 规则模型输出</h4>
               </div>
               <div class="text-right text-[11px] text-slate-400 tabular-nums shrink-0">
                 <div id="export-date">—</div>
                 <div id="export-mode-note" class="text-amber-400/90 mt-0.5">数据加载中</div>
               </div>
             </div>
+            <!-- 结论摘要（档位 + 分数 + 一句话 + 仓位） -->
+            <div id="export-conclusion" class="my-4 rounded-xl bg-white/5 border border-white/10 p-4"></div>
             <!-- 红绿灯摘要 -->
-            <div id="export-overview-tags" class="flex flex-wrap gap-2 my-4"></div>
-            <!-- 6 个最核心指标网格（由 JS 填充） -->
+            <div id="export-overview-tags" class="flex flex-wrap gap-2 my-3"></div>
+            <!-- 核心指标网格（由 JS 填充） -->
             <div id="export-metrics-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-2"></div>
             <!-- 卡片底部水印 -->
             <div class="mt-5 pt-3 border-t border-slate-700/70 flex items-center justify-between gap-3 text-[11px] text-slate-400">

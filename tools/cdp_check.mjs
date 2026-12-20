@@ -61,8 +61,11 @@ await sleep(2500);
 const result = {};
 result.title = await evaluate('document.title');
 result.mode = await evaluate('document.getElementById("mode-badge").textContent');
-result.cardCount = await evaluate('document.querySelectorAll("[data-item-id]").length');
-result.overviewCount = await evaluate('document.querySelectorAll("#overview-tags > div").length');
+result.cardCount = await evaluate('document.querySelectorAll("#macro-sections-container article").length');
+result.pillarCount = await evaluate('document.querySelectorAll("#decision-pillars [data-pillar-jump]").length');
+result.regimeText = await evaluate('document.getElementById("decision-card").innerText.slice(0, 80)');
+result.triggerCount = await evaluate('document.querySelectorAll("#decision-triggers .rounded-xl").length');
+result.historyText = await evaluate('document.getElementById("decision-history").innerText.slice(0, 80)');
 result.banner = await evaluate('document.getElementById("mode-banner-text").textContent.trim().slice(0, 40)');
 result.overflowX = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 2');
 await shot('01-light.png');
@@ -115,6 +118,13 @@ await evaluate('document.querySelector(\'[data-tab="ai"]\').click()');
 await sleep(350);
 result.aiNodes = await evaluate('document.querySelectorAll("#ai-nodes-container [data-ai-node]").length');
 await shot('07-ai.png');
+
+// Method / backtest tab
+await evaluate('document.querySelector(\'[data-tab="method"]\').click()');
+await sleep(400);
+result.methodTables = await evaluate('document.querySelectorAll("#method-content table").length');
+result.methodCurve = await evaluate('!!document.querySelector("#method-content svg polyline")');
+await shot('09-method.png');
 
 // 移动端
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });

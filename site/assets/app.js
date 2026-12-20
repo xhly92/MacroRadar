@@ -55,10 +55,32 @@
     red: 'bg-rose-500/15 border border-rose-500/30 text-rose-200'
   };
 
+  var REGIME_HEX = {
+    defense: '#e11d48',
+    defensive: '#ea580c',
+    neutral: '#d97706',
+    bullish: '#059669',
+    aggressive: '#047857'
+  };
+  var REGIME_TINT = {
+    defense: 'rgba(225,29,72,0.08)',
+    defensive: 'rgba(234,88,12,0.08)',
+    neutral: 'rgba(217,119,6,0.09)',
+    bullish: 'rgba(5,150,105,0.08)',
+    aggressive: 'rgba(4,120,87,0.09)'
+  };
+  var PILLAR_LABELS = {
+    trend: '趋势', cycle: '周期', risk: '流动性与信用', valuation: '估值'
+  };
+  var PILLAR_ICON = { trend: '📈', cycle: '🔁', risk: '🛡️', valuation: '⚖️' };
+
   var state = {
     macro: null,
+    signal: null,
+    backtest: null,
     inst13f: null,
     filter: 'all',
+    evidencePillar: 'all',
     tab: 'macro',
     inst: null,
     aiNode: null,
@@ -179,7 +201,7 @@
       '</svg>';
   }
 
-  // ==================== 2. 顶部提示条与总览 ====================
+  // ==================== 2. 顶部提示条与决策雷达 ====================
   function renderBanner() {
     var meta = state.macro.meta || {};
     var live = meta.mode === 'live';
@@ -188,111 +210,574 @@
     var badge = byId('mode-badge');
     if (live) {
       dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse';
-      text.innerHTML = '当前为<strong>官方一手数据</strong>已核验看板 · 更新于 ' + esc(updateLabel()) + ' · 点击任意指标卡片可查看放大趋势并一键复制 AI 发帖核实底稿';
+      text.innerHTML = '当前为<strong>官方一手数据</strong>驱动的决策雷达 · 更新于 ' + esc(updateLabel()) +
+        ' · 档位每周五美股收盘后确认，变档与周报见 <a href="feed.xml" class="underline">RSS</a>';
       badge.textContent = '实时数据';
       badge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/25';
     } else {
       dot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse';
-      text.innerHTML = '当前为<strong>模拟演示数据</strong>高保真原型 · 点击任意指标卡片可查看放大趋势并一键复制 AI 发帖核实底稿';
+      text.innerHTML = '当前为<strong>模拟演示数据</strong>决策雷达原型 · 规则输出与历史统计，不构成投资建议';
       badge.textContent = '演示原型';
       badge.className = 'px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30';
     }
   }
 
-  function renderOverview() {
+  function statBox(label, value, sub) {
+    return '<div class="rounded-xl bg-white/80 dark:bg-slate-900/60 border border-slate-200/80 dark:border-slate-800 px-3 py-2.5">' +
+      '<div class="text-[10px] text-slate-500 dark:text-slate-400">' + esc(label) + '</div>' +
+      '<div class="text-sm font-bold text-slate-900 dark:text-white mt-0.5 leading-snug">' + esc(value) + '</div>' +
+      (sub ? '<div class="text-[10px] text-slate-400 dark:text-slate-500 mt-0.5 leading-snug">' + esc(sub) + '</div>' : '') +
+      '</div>';
+  }
+
+  function renderDecision() {
+    var el = byId('decision-card');
+    if (!el) return;
+    var s = state.signal;
+    if (!s) {
+      el.innerHTML = '<div class="text-sm text-slate-500">决策信号尚未生成：请运行 <code class="font-mono text-xs">python etl/signals.py</code> 后刷新页面。</div>';
+      ['decision-advice', 'decision-pillars', 'decision-changes', 'decision-triggers', 'decision-history'].forEach(function (id) {
+        var n = byId(id); if (n) n.innerHTML = '';
+      });
+      return;
+    }
     var meta = state.macro.meta || {};
-    byId('overview-verified').textContent = isLive() ? '数据已核验' : '原型演示';
-    byId('overview-updated').textContent = (isLive() ? '官方数据更新于 ' : '模拟数据更新于 ') + updateLabel();
-    byId('overview-tags').innerHTML = (state.macro.overview || []).map(function (o) {
-      var c = OVERVIEW_COLOR[o.status] || OVERVIEW_COLOR.green;
-      return '<div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl ' + c.cls + ' text-xs font-medium tabular-nums">' +
-        '<span class="w-2 h-2 rounded-full ' + c.dot + '"></span><span>' + esc(o.label) + '</span></div>';
-    }).join('');
-    var footer = byId('footer-disclaimer');
-    footer.textContent = (isLive() ? '' : '当前为演示数据；') + (meta.disclaimer || '本站仅聚合公开官方统计数据与历史分位计算，不构成任何投资建议。');
-  }
-
-  function renderFilters() {
-    var sections = state.macro.sections || [];
-    var total = allItems().length;
-    var html = '<button data-filter="all" class="filter-pill px-3 py-1.5 rounded-full text-xs font-medium transition-all ' +
-      (state.filter === 'all' ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700') +
-      ' shrink-0">全部 (' + total + ')</button>';
-    sections.forEach(function (sec) {
-      var active = state.filter === sec.id;
-      html += '<button data-filter="' + esc(sec.id) + '" class="filter-pill px-3 py-1.5 rounded-full text-xs font-medium transition-all ' +
-        (active ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700') +
-        ' shrink-0">' + esc(sec.title.replace(/^[一二三四五六七八九十]+、/, '')) + ' (' + (sec.items || []).length + ')</button>';
-    });
-    byId('filter-pills').innerHTML = html;
-  }
-
-  // ==================== 3. 宏观指标卡片 ====================
-  function renderMacroSections() {
-    var sections = state.macro.sections || [];
-    var filtered = state.filter === 'all' ? sections : sections.filter(function (s) { return s.id === state.filter; });
-    var container = byId('macro-sections-container');
-    var counter = 0;
-    container.innerHTML = filtered.map(function (section) {
-      var cols = section.items.length >= 4 ? 'xl:grid-cols-4' : '';
-      return '<div class="space-y-3.5">' +
-        '<div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">' +
-        '<h2 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">' + esc(section.title) + '</h2>' +
-        '<span class="text-xs text-slate-500 dark:text-slate-400">' + esc(section.subtitle) + '</span>' +
+    var live = meta.mode === 'live';
+    var color = REGIME_HEX[s.regime.key] || '#475569';
+    var tint = REGIME_TINT[s.regime.key] || 'rgba(71,85,105,0.08)';
+    var delta = s.scoreChange;
+    var deltaTxt = (delta === null || delta === undefined) ? '' : (delta === 0 ? '持平' : (delta > 0 ? '↑ +' : '↓ ') + delta);
+    var cb = s.meta.circuitBreak || {};
+    var html = '' +
+      '<div class="rounded-xl p-4 sm:p-5 border" style="background:' + tint + ';border-color:' + color + '33">' +
+        '<div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">' +
+          '<span class="inline-flex items-center gap-1.5 font-semibold text-slate-700 dark:text-slate-200">' +
+            '<span class="w-2 h-2 rounded-full" style="background:' + color + '"></span>' +
+            (live ? '官方一手数据已核验' : '模拟演示数据') + '</span>' +
+          '<span>·</span><span>数据更新 ' + esc(meta.updatedLabel || '—') + '</span>' +
+          '<span>·</span><span>发布 ' + esc(s.meta.generatedAt || '').replace('T', ' ').slice(0, 16) + '</span>' +
+          (cb.active ? '<span class="px-2 py-0.5 rounded-full bg-rose-600 text-white font-semibold">⚡ 快速熔断已触发（' + esc(cb.date || '') + '）</span>' : '') +
+          (s.pending ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">待确认：' + esc(s.pending.label) + '（连续 ' + s.pending.count + '/2 周）</span>' : '') +
         '</div>' +
-        '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ' + cols + ' gap-4">' +
-        section.items.map(function (item) {
-          var sc = statusOf(item.status);
-          var toneClass = item.changeTone === 'good'
-            ? 'text-emerald-600 dark:text-emerald-400'
-            : item.changeTone === 'bad'
-              ? 'text-rose-600 dark:text-rose-400'
-              : 'text-slate-500 dark:text-slate-400';
-          var win = item.percentileWindow || 20;
-          var delay = (counter++ * 18) + 'ms';
-          return '<article data-item-id="' + esc(item.id) + '" style="animation-delay:' + delay + '" class="mr-card-in group cursor-pointer rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-indigo-300/80 dark:hover:border-indigo-500/50 transition-all duration-200 flex flex-col justify-between">' +
-            '<div>' +
-            '<div class="flex items-start justify-between gap-2">' +
-            '<h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors">' + esc(item.name) + '</h3>' +
-            '<span class="inline-flex items-center gap-1.5 shrink-0 text-[11px] font-medium px-2 py-0.5 rounded-full ' + sc.badge + '">' +
-            '<span class="w-1.5 h-1.5 rounded-full ' + sc.dot + '"></span>' +
-            '<span>' + esc(String(item.statusText || '').split(' · ')[0]) + '</span>' +
-            '</span></div>' +
-            '<div class="mt-3 flex items-end justify-between gap-3">' +
-            '<div>' +
-            '<div class="flex items-baseline gap-2">' +
-            '<span class="text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">' + esc(item.value) + '</span>' +
-            '<span class="text-xs font-semibold tabular-nums ' + toneClass + '">' + esc(item.change) + '</span>' +
+        '<div class="mt-3 flex flex-col lg:flex-row lg:items-end justify-between gap-4">' +
+          '<div class="min-w-0">' +
+            '<div class="text-[11px] uppercase tracking-wider text-slate-400 dark:text-slate-500 font-semibold">本周档位</div>' +
+            '<div class="mt-1 flex flex-wrap items-baseline gap-x-3 gap-y-1">' +
+              '<span class="text-3xl sm:text-4xl font-extrabold tracking-tight" style="color:' + color + '">' + s.regime.emoji + ' ' + esc(s.regime.label) + '</span>' +
+              '<span class="text-lg sm:text-xl font-bold text-slate-900 dark:text-white tabular-nums">战术分 ' + s.score + ' <span class="text-sm font-medium text-slate-400">/ 100</span></span>' +
+              '<span class="text-xs font-semibold tabular-nums ' + (delta > 0 ? 'text-emerald-600 dark:text-emerald-400' : delta < 0 ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400') + '">' +
+                ((s.prevWeekScore === null || s.prevWeekScore === undefined) ? '' : '上周 ' + s.prevWeekScore + ' · ' + deltaTxt) + '</span>' +
             '</div>' +
-            '<div class="text-[11px] text-slate-400 dark:text-slate-500 mt-1">' + esc(item.caliber) + '</div>' +
+            '<p class="mt-2.5 text-base sm:text-lg font-semibold text-slate-900 dark:text-white leading-snug">' + esc(s.oneLiner) + '</p>' +
+            (s.lastChange ? '<p class="mt-2 text-xs text-slate-500 dark:text-slate-400">上次变档：' + esc(s.lastChange.date) + ' ' + esc(s.lastChange.fromLabel) + ' → ' + esc(s.lastChange.toLabel) + '（' + esc(s.lastChange.reason) + '）</p>' : '') +
+          '</div>' +
+          '<div class="grid grid-cols-2 gap-2 shrink-0 w-full lg:w-[380px]">' +
+            statBox('相对你平时的股票仓位', s.regime.pos, '按档位映射，不是绝对仓位') +
+            statBox('长期水位（不计入战术分）', s.valuation.waterLabel, '10 年预期实际回报约 ' + Number(s.valuation.expected10yRealReturnPct).toFixed(1) + '%') +
+            statBox('增长 × 通胀象限', s.quadrant.shortLabel || s.quadrant.label.split('（')[0], s.quadrant.growthLabel + ' ' + s.quadrant.inflationLabel) +
+            statBox('下次档位确认', s.meta.nextConfirmLabel || '—', '数据与分数每天更新') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    el.innerHTML = html;
+    renderAdvice();
+    renderPillars();
+    renderChanges();
+    renderTriggers();
+    renderHistory();
+    renderEvidencePills();
+    renderEvidence();
+  }
+
+  function renderAdvice() {
+    var el = byId('decision-advice');
+    var s = state.signal;
+    if (!el) return;
+    if (!s) { el.innerHTML = ''; return; }
+    var icons = ['🧭', '📊', '🔍'];
+    var head = '<div class="lg:col-span-3 flex flex-wrap items-baseline gap-2">' +
+      '<h2 class="text-base font-semibold text-slate-900 dark:text-white">你是哪类投资者？</h2>' +
+      '<span class="text-xs text-slate-500 dark:text-slate-400">三栏参考随档位、长期水位与增长×通胀象限自动生成</span></div>';
+    el.innerHTML = head + (s.investorAdvice || []).map(function (a, i) {
+      return '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm flex flex-col">' +
+        '<div class="flex items-center justify-between gap-2 mb-2">' +
+          '<h3 class="text-sm font-semibold text-slate-900 dark:text-white">' + (icons[i] || '') + ' ' + esc(a.title) + '</h3>' +
+          '<span class="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 whitespace-nowrap">' + esc(a.subtitle || '') + '</span>' +
+        '</div>' +
+        '<p class="text-xs sm:text-[13px] leading-relaxed text-slate-600 dark:text-slate-300">' + esc(a.body) + '</p>' +
+      '</div>';
+    }).join('');
+  }
+
+  function pillarColor(p, s) {
+    if (p.id === 'valuation') {
+      return { '极贵': '#e11d48', '偏贵': '#ea580c', '中性': '#d97706', '偏低': '#059669', '便宜': '#047857' }[s.valuation.water] || '#475569';
+    }
+    return p.score >= 60 ? '#059669' : p.score >= 45 ? '#d97706' : p.score >= 30 ? '#ea580c' : '#e11d48';
+  }
+
+  function renderPillars() {
+    var el = byId('decision-pillars');
+    var s = state.signal;
+    if (!el) return;
+    if (!s) { el.innerHTML = ''; return; }
+    var rows = (s.pillars || []).map(function (p) {
+      var color = pillarColor(p, s);
+      var w = Math.max(0, Math.min(100, Number(p.score) || 0));
+      var weightTxt = p.id === 'valuation' ? '不计入战术分' : ('权重 ' + p.weight + '%');
+      var scoreTxt = p.id === 'valuation' ? ('水位 ' + p.score + '% 分位') : (p.score + ' / 100');
+      return '<button type="button" data-pillar-jump="' + esc(p.id) + '" class="w-full text-left rounded-xl p-3 hover:bg-slate-50 dark:hover:bg-slate-900/50 transition-colors group">' +
+        '<div class="flex flex-wrap items-center justify-between gap-2">' +
+          '<div class="flex items-center gap-2 min-w-0">' +
+            '<span class="text-base">' + (PILLAR_ICON[p.id] || '') + '</span>' +
+            '<span class="text-sm font-semibold text-slate-900 dark:text-white">' + esc(p.name) + '</span>' +
+            '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 whitespace-nowrap">' + weightTxt + '</span>' +
+          '</div>' +
+          '<div class="flex items-baseline gap-2 shrink-0">' +
+            '<span class="text-sm font-bold tabular-nums" style="color:' + color + '">' + scoreTxt + '</span>' +
+            '<span class="text-[11px] text-slate-400 dark:text-slate-500">' + esc(p.scoreWord || '') + '</span>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mt-2 h-2.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden">' +
+          '<div class="h-full rounded-full transition-all duration-500" style="width:' + w + '%;background:' + color + '"></div>' +
+        '</div>' +
+        '<p class="mt-2 text-xs text-slate-600 dark:text-slate-300 leading-relaxed">' + esc(p.reason) + '</p>' +
+      '</button>';
+    }).join('');
+    el.innerHTML =
+      '<div class="flex flex-wrap items-baseline justify-between gap-2 mb-2">' +
+        '<h2 class="text-base font-semibold text-slate-900 dark:text-white">四大支柱仪表</h2>' +
+        '<span class="text-xs text-slate-500 dark:text-slate-400">点击任意支柱 → 跳到对应证据卡片</span>' +
+      '</div>' +
+      '<div class="divide-y divide-slate-100 dark:divide-slate-800/80">' + rows + '</div>' +
+      '<p class="mt-3 pt-3 border-t border-slate-100 dark:border-slate-800/80 text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">' +
+        '每个子信号只取 +1 / 0 / −1；支柱分 = 子信号均值映射到 0–100；战术分 = 35% 趋势 + 30% 周期 + 35% 流动性与信用。估值不参与短期择时，只回答“未来 5–10 年大概能赚多少”。' +
+      '</p>';
+  }
+
+  function scoreChip(score, sizeCls) {
+    var cls = score === 1 ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+      : score === -1 ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+        : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300';
+    return '<span class="inline-flex items-center justify-center rounded-md font-bold tabular-nums ' + (sizeCls || 'px-1.5 py-0.5 text-[11px]') + ' ' + cls + '">' +
+      (score === 1 ? '+1' : score === -1 ? '−1' : '0') + '</span>';
+  }
+
+  function renderChanges() {
+    var el = byId('decision-changes');
+    var s = state.signal;
+    if (!el) return;
+    if (!s) { el.innerHTML = ''; return; }
+    var list = s.changes || [];
+    var body;
+    if (!list.length) {
+      body = '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 p-4 text-sm text-slate-500 dark:text-slate-400">本周无变化 — 13 个子信号状态与上次确认一致。</div>';
+    } else {
+      body = '<div class="space-y-2.5">' + list.map(function (c) {
+        var arrow = c.to > c.from ? '⬆' : c.to < c.from ? '⬇' : '→';
+        var cls = c.to > c.from ? 'text-emerald-600 dark:text-emerald-400' : c.to < c.from ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500';
+        return '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-100 dark:border-slate-800 p-3">' +
+          '<div class="flex flex-wrap items-center gap-2 text-sm font-semibold text-slate-900 dark:text-white">' +
+            '<span class="' + cls + '">' + arrow + '</span>' +
+            '<span>' + esc(c.name) + '</span>' +
+            '<span class="inline-flex items-center gap-1 text-xs">' + scoreChip(c.from) + '<span class="text-slate-400">→</span>' + scoreChip(c.to) + '</span>' +
+            '<span class="text-[10px] px-1.5 py-0.5 rounded bg-white dark:bg-slate-800 text-slate-400 border border-slate-200/70 dark:border-slate-700">' + esc(PILLAR_LABELS[c.pillar] || '') + '</span>' +
+          '</div>' +
+          '<p class="mt-1.5 text-xs text-slate-500 dark:text-slate-400 leading-relaxed">' + esc(c.detail || '') + '</p>' +
+        '</div>';
+      }).join('') + '</div>';
+    }
+    el.innerHTML =
+      '<div class="flex items-center justify-between gap-2 mb-3">' +
+        '<h2 class="text-base font-semibold text-slate-900 dark:text-white">本周变化</h2>' +
+        '<span class="text-[11px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">自上次确认' + (s.meta.confirmedWeek ? '（' + esc(s.meta.confirmedWeek) + '）' : '') + '</span>' +
+      '</div>' + body;
+  }
+
+  function renderTriggers() {
+    var el = byId('decision-triggers');
+    var s = state.signal;
+    if (!el) return;
+    if (!s) { el.innerHTML = ''; return; }
+    var items = (s.triggers || []).map(function (t) {
+      var down = t.direction === 'down';
+      var met = t.met;
+      var icon = met ? '●' : (down ? '⬇' : '⬆');
+      var iconCls = met ? (down ? 'text-rose-500' : 'text-emerald-500') : (down ? 'text-orange-500' : 'text-emerald-500');
+      return '<div class="rounded-xl border p-3 ' + (met ? 'bg-slate-50 dark:bg-slate-900/50 border-slate-200/80 dark:border-slate-800' : 'bg-white dark:bg-slate-900/30 border-slate-200/80 dark:border-slate-800') + '">' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<div class="flex items-start gap-2 min-w-0">' +
+            '<span class="' + iconCls + ' text-xs mt-1 shrink-0">' + icon + '</span>' +
+            '<div class="min-w-0">' +
+              '<div class="text-xs sm:text-[13px] font-medium text-slate-800 dark:text-slate-100 leading-snug">' + esc(t.label) + '</div>' +
+              '<div class="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">' +
+                '<span>' + esc(t.current) + '</span>' +
+                '<span class="px-1.5 py-0.5 rounded font-semibold ' + (met ? (down ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300' : 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300') : 'bg-amber-50 text-amber-700 dark:bg-amber-500/15 dark:text-amber-300') + '">' + esc(t.distance) + '</span>' +
+              '</div>' +
             '</div>' +
-            '<div class="w-24 shrink-0">' + generateSparklineSVG(item.series, sc.stroke) + '</div>' +
-            '</div>' +
-            '<div class="mt-4">' +
-            '<div class="flex items-center justify-between text-[11px] mb-1.5">' +
+          '</div>' +
+          '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 whitespace-nowrap shrink-0">' + esc(t.target) + '</span>' +
+        '</div>' +
+      '</div>';
+    }).join('');
+    el.innerHTML =
+      '<div class="flex items-center justify-between gap-2 mb-3">' +
+        '<h2 class="text-base font-semibold text-slate-900 dark:text-white">触发条件（下一步看什么）</h2>' +
+        '<span class="text-[11px] text-slate-400 dark:text-slate-500">带当前距离 · 已触发/已满足置后</span>' +
+      '</div>' +
+      '<div class="space-y-2">' + items + '</div>' +
+      '<p class="mt-3 text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">降档与熔断条件同时满足时才可能触发快速熔断；常规变档仍按每周五收盘后的防抖规则确认。</p>';
+  }
+
+  function pct(v, digits) {
+    if (v === null || v === undefined || !isFinite(Number(v))) return '—';
+    var n = Number(v);
+    return (n > 0 ? '+' : '') + n.toFixed(digits === undefined ? 2 : digits) + '%';
+  }
+
+  function renderHistory() {
+    var el = byId('decision-history');
+    var s = state.signal;
+    var bt = state.backtest;
+    if (!el) return;
+    if (!s) { el.innerHTML = ''; return; }
+    if (!bt || !bt.buckets) {
+      el.innerHTML = '<h2 class="text-base font-semibold text-slate-900 dark:text-white mb-2">历史上类似情况</h2>' +
+        '<div class="text-sm text-slate-500">回测数据尚未生成：请运行 <code class="font-mono text-xs">python etl/backtest.py</code>。</div>';
+      return;
+    }
+    var bucket = null;
+    (bt.buckets || []).forEach(function (b) { if (s.score >= b.min && s.score < b.max) bucket = b; });
+    if (!bucket) bucket = bt.buckets[2];
+    var f3 = bucket.fwd3 || {}, f6 = bucket.fwd6 || {}, f12 = bucket.fwd12 || {};
+    var sm = bt.strategy.metrics || {}, bm = bt.buyHold.metrics || {};
+    var scarce = bucket.count < 12;
+    var table = (bt.buckets || []).map(function (b) {
+      var active = b.key === bucket.key;
+      var bf6 = b.fwd6 || {};
+      return '<tr class="' + (active ? 'bg-indigo-50/70 dark:bg-indigo-500/10 font-semibold' : '') + '">' +
+        '<td class="py-2 pr-3 whitespace-nowrap">' + esc(b.label) + (active ? ' <span class="text-[10px] px-1.5 py-0.5 rounded bg-indigo-600 text-white">当前</span>' : '') + '</td>' +
+        '<td class="py-2 pr-3 tabular-nums whitespace-nowrap">' + esc(b.range) + '</td>' +
+        '<td class="py-2 pr-3 tabular-nums">' + b.count + '</td>' +
+        '<td class="py-2 pr-3 tabular-nums">' + pct((b.fwd3 || {}).avgPct) + '</td>' +
+        '<td class="py-2 pr-3 tabular-nums">' + pct(bf6.avgPct) + '</td>' +
+        '<td class="py-2 pr-3 tabular-nums">' + (bf6.downProbPct === undefined ? '—' : bf6.downProbPct + '%') + '</td>' +
+        '<td class="py-2 tabular-nums">' + (bf6.medianMaxDrawdownPct === undefined ? '—' : bf6.medianMaxDrawdownPct + '%') + '</td>' +
+      '</tr>';
+    }).join('');
+    el.innerHTML =
+      '<div class="flex flex-wrap items-baseline justify-between gap-2 mb-3">' +
+        '<h2 class="text-base font-semibold text-slate-900 dark:text-white">历史上类似情况</h2>' +
+        '<span class="text-xs text-slate-500 dark:text-slate-400">' + esc(bt.meta.period.start) + ' → ' + esc(bt.meta.period.end) + ' · 月度 · 标普 500 价格回报</span>' +
+      '</div>' +
+      '<p class="text-sm sm:text-[15px] text-slate-800 dark:text-slate-100 leading-relaxed">' +
+        '1990 年以来，战术分处于 <strong>' + esc(bucket.range) + '</strong> 区间（' + esc(bucket.label) + '档）的月份共 <strong>' + bucket.count + '</strong> 个，' +
+        '之后 6 个月标普平均涨跌 <strong>' + pct(f6.avgPct) + '</strong>（中位数 ' + pct(f6.medianPct) + '），' +
+        '下跌概率 <strong>' + (f6.downProbPct === undefined ? '—' : f6.downProbPct + '%') + '</strong>，' +
+        '6 个月内最大回撤中位数 <strong>' + (f6.medianMaxDrawdownPct === undefined ? '—' : f6.medianMaxDrawdownPct + '%') + '</strong>。' +
+        (scarce ? ' <span class="text-xs text-amber-600 dark:text-amber-400">（该档历史样本较少，统计参考意义有限）</span>' : '') +
+      '</p>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-3 my-4">' +
+        statBox('之后 3 个月', '均值 ' + pct(f3.avgPct) + ' · 下跌概率 ' + (f3.downProbPct === undefined ? '—' : f3.downProbPct + '%'), '样本 ' + (f3.n || 0) + ' 个') +
+        statBox('之后 6 个月', '均值 ' + pct(f6.avgPct) + ' · 下跌概率 ' + (f6.downProbPct === undefined ? '—' : f6.downProbPct + '%'), '最大回撤中位数 ' + (f6.medianMaxDrawdownPct === undefined ? '—' : f6.medianMaxDrawdownPct + '%')) +
+        statBox('之后 12 个月', '均值 ' + pct(f12.avgPct) + ' · 下跌概率 ' + (f12.downProbPct === undefined ? '—' : f12.downProbPct + '%'), '样本 ' + (f12.n || 0) + ' 个') +
+      '</div>' +
+      '<div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">' +
+        '<table class="w-full text-xs text-left text-slate-600 dark:text-slate-300"><thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">' +
+          '<tr><th class="py-2 pl-3 pr-3 font-medium">档位</th><th class="py-2 pr-3 font-medium">分数</th><th class="py-2 pr-3 font-medium">月份数</th><th class="py-2 pr-3 font-medium">后 3 月</th><th class="py-2 pr-3 font-medium">后 6 月</th><th class="py-2 pr-3 font-medium">6 月下跌概率</th><th class="py-2 pr-3 font-medium">6 月最大回撤中位</th></tr>' +
+        '</thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">' + table + '</tbody></table>' +
+      '</div>' +
+      '<div class="mt-4 flex flex-wrap items-center gap-2 text-[11px]">' +
+        '<span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">规则策略：年化 ' + pct(sm.cagrPct) + ' · 最大回撤 ' + (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%') + ' · 夏普 ' + sm.sharpe + ' · 变档/年 ' + sm.switchesPerYear + '</span>' +
+        '<span class="px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 tabular-nums">一直持有：年化 ' + pct(bm.cagrPct) + ' · 最大回撤 ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%') + ' · 夏普 ' + bm.sharpe + '</span>' +
+        '<button type="button" data-goto-method class="ml-auto text-indigo-600 dark:text-indigo-400 hover:underline font-medium">查看完整方法论与回测 →</button>' +
+      '</div>';
+  }
+
+  function renderEvidencePills() {
+    var el = byId('evidence-pills');
+    var s = state.signal;
+    if (!el) return;
+    if (!s || !s.evidence) { el.innerHTML = ''; return; }
+    var pillars = ['all', 'trend', 'cycle', 'risk', 'valuation'];
+    el.innerHTML = pillars.map(function (pid) {
+      var count = pid === 'all' ? s.evidence.length : s.evidence.filter(function (c) { return c.pillar === pid; }).length;
+      var label = pid === 'all' ? '全部' : PILLAR_LABELS[pid];
+      var active = state.evidencePillar === pid;
+      return '<button type="button" data-evidence-pillar="' + pid + '" class="px-3 py-1.5 rounded-full text-xs font-medium transition-all whitespace-nowrap ' +
+        (active ? 'bg-slate-900 text-white dark:bg-indigo-600' : 'bg-slate-100 text-slate-600 hover:bg-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:hover:bg-slate-700') + '">' +
+        esc(label) + ' (' + count + ')</button>';
+    }).join('');
+  }
+
+  function evidenceCard(c) {
+    var dirCls = c.directionTone === 'bad' ? 'bg-rose-50 text-rose-700 dark:bg-rose-500/15 dark:text-rose-300'
+      : c.directionTone === 'good' ? 'bg-emerald-50 text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300'
+        : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+    var contribCls = c.contribution === 1 ? 'bg-emerald-600 text-white'
+      : c.contribution === -1 ? 'bg-rose-600 text-white'
+        : c.contribution === 0 ? 'bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200'
+          : 'bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400';
+    var stroke = c.kind === 'signal'
+      ? (c.contribution === 1 ? '#10B981' : c.contribution === -1 ? '#F43F5E' : '#F59E0B')
+      : (c.directionTone === 'bad' ? '#F43F5E' : c.directionTone === 'good' ? '#10B981' : '#F59E0B');
+    var attr = c.kind === 'signal'
+      ? 'data-evidence-id="' + esc(c.id) + '"'
+      : 'data-item-id="' + esc(c.macroId) + '"';
+    var changeHtml = '';
+    if (c.change) {
+      var toneCls = c.changeTone === 'good' ? 'text-emerald-600 dark:text-emerald-400'
+        : c.changeTone === 'bad' ? 'text-rose-600 dark:text-rose-400' : 'text-slate-500 dark:text-slate-400';
+      changeHtml = '<span class="text-xs font-semibold tabular-nums ' + toneCls + '">' + esc(c.change) + '</span>';
+    }
+    var bodyExtra = '';
+    if (c.kind === 'reference') {
+      if (c.longRef) {
+        bodyExtra = '<div class="mt-3 flex items-center justify-between gap-2 text-[11px]">' +
+          '<span class="text-slate-500 dark:text-slate-400">长期参照</span>' +
+          '<span class="font-semibold text-slate-700 dark:text-slate-200">' + esc(c.longRef.label) + '（BAA 利差 ' + c.longRef.percentile + '% 分位）</span></div>';
+      } else if (c.percentile !== undefined && c.percentile !== null) {
+        var win = c.percentileWindow || 20;
+        bodyExtra = '<div class="mt-3">' +
+          '<div class="flex items-center justify-between text-[11px] mb-1.5">' +
             '<span class="text-slate-500 dark:text-slate-400">历史分位</span>' +
-            '<span class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">近' + win + '年 ' + item.percentile + '% 分位</span>' +
-            '</div>' +
-            '<div class="relative h-2 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800">' +
+            '<span class="font-semibold tabular-nums text-slate-700 dark:text-slate-200">近' + win + '年 ' + c.percentile + '% 分位</span>' +
+          '</div>' +
+          '<div class="relative h-2 w-full rounded-full overflow-hidden flex bg-slate-100 dark:bg-slate-800">' +
             '<div class="h-full w-1/3 bg-emerald-400/75 dark:bg-emerald-500/60"></div>' +
             '<div class="h-full w-1/3 bg-amber-400/75 dark:bg-amber-500/60"></div>' +
             '<div class="h-full w-1/3 bg-rose-400/80 dark:bg-rose-500/65"></div>' +
-            '<div style="left: calc(' + Math.max(0, Math.min(100, Number(item.percentile) || 0)) + '% - 4px);" class="absolute top-0 bottom-0 w-2 rounded-full bg-slate-900 dark:bg-white ring-2 ring-white dark:ring-slate-900 shadow"></div>' +
+            '<div style="left: calc(' + Math.max(0, Math.min(100, Number(c.percentile) || 0)) + '% - 4px);" class="absolute top-0 bottom-0 w-2 rounded-full bg-slate-900 dark:bg-white ring-2 ring-white dark:ring-slate-900 shadow"></div>' +
+          '</div>' +
+        '</div>';
+      }
+    }
+    return '<article ' + attr + ' class="mr-card-in group cursor-pointer rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-4 sm:p-5 shadow-sm hover:shadow-md hover:border-indigo-300/80 dark:hover:border-indigo-500/50 transition-all duration-200 flex flex-col justify-between">' +
+      '<div>' +
+        '<div class="flex items-start justify-between gap-2">' +
+          '<h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100 group-hover:text-indigo-600 dark:group-hover:text-indigo-400 transition-colors leading-snug">' + esc(c.name) + '</h3>' +
+          '<span class="inline-flex items-center gap-1 shrink-0 text-[10px] font-semibold px-1.5 py-0.5 rounded-full ' + dirCls + '">' + esc(c.directionLabel || '→ 平稳') + '</span>' +
+        '</div>' +
+        '<div class="mt-3 flex items-end justify-between gap-3">' +
+          '<div class="min-w-0">' +
+            '<div class="flex items-baseline flex-wrap gap-2">' +
+              '<span class="text-2xl sm:text-[26px] font-bold tracking-tight tabular-nums text-slate-900 dark:text-white">' + esc(c.value) + '</span>' +
+              changeHtml +
             '</div>' +
+            '<div class="mt-1.5 inline-flex items-center gap-1.5 text-[11px] text-slate-500 dark:text-slate-400">' +
+              '<span>对档位的贡献</span>' +
+              '<span class="px-1.5 py-0.5 rounded-md text-[11px] font-bold tabular-nums ' + contribCls + '">' + esc(c.contributionText || '参考') + '</span>' +
             '</div>' +
-            '<p class="mt-3.5 text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">' + esc(item.summary) + '</p>' +
-            '</div>' +
-            '<div class="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between text-[11px]">' +
-            '<span class="text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 transition-colors">点击查看详情 &amp; AI底稿 →</span>' +
-            '<span class="font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">' + esc(item.source) + '</span>' +
-            '</div>' +
-            '</article>';
-        }).join('') +
-        '</div></div>';
+          '</div>' +
+          '<div class="w-24 shrink-0">' + generateSparklineSVG(c.series, stroke) + '</div>' +
+        '</div>' +
+        bodyExtra +
+        '<p class="mt-3 text-xs text-slate-600 dark:text-slate-300 leading-relaxed line-clamp-2">' + esc(c.summary) + '</p>' +
+      '</div>' +
+      '<div class="mt-4 pt-2.5 border-t border-slate-100 dark:border-slate-800/80 flex items-center justify-between gap-2 text-[11px]">' +
+        '<span class="text-slate-400 dark:text-slate-500 group-hover:text-indigo-500 transition-colors">点击查看详情 &amp; 核实底稿 →</span>' +
+        '<span class="font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400 truncate max-w-[150px]" title="' + esc(c.source) + '">' + esc(c.source) + '</span>' +
+      '</div>' +
+    '</article>';
+  }
+
+  function pillarSubtitle(pid) {
+    if (pid === 'trend') return '市场自己的投票：价格、均线与广度';
+    if (pid === 'cycle') return '经济和联储在往哪走';
+    if (pid === 'risk') return '系统里有没有压力';
+    return '长期水位与预期回报（不计入战术分）';
+  }
+
+  function renderEvidence() {
+    var container = byId('macro-sections-container');
+    var s = state.signal;
+    if (!container) return;
+    if (!s || !s.evidence || !s.evidence.length) {
+      container.innerHTML = '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">证据数据未加载</div>';
+      return;
+    }
+    var order = ['trend', 'cycle', 'risk', 'valuation'];
+    container.innerHTML = order.filter(function (pid) {
+      return state.evidencePillar === 'all' || state.evidencePillar === pid;
+    }).map(function (pid) {
+      var cards = s.evidence.filter(function (c) { return c.pillar === pid; });
+      if (!cards.length) return '';
+      var sigCount = cards.filter(function (c) { return c.kind === 'signal'; }).length;
+      var colCls = cards.length >= 4 ? 'xl:grid-cols-4' : '';
+      return '<div class="space-y-3.5">' +
+        '<div class="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1">' +
+          '<h2 class="text-base font-semibold text-slate-900 dark:text-white tracking-tight">' +
+            (PILLAR_ICON[pid] || '') + ' ' + esc(PILLAR_LABELS[pid]) +
+            '<span class="ml-2 text-xs font-normal text-slate-400 dark:text-slate-500">' +
+              (pid === 'valuation' ? '长期水位，不计入战术分' : sigCount + ' 个计分子信号 · 贡献 +1 / 0 / −1') +
+            '</span>' +
+          '</h2>' +
+          '<span class="text-xs text-slate-500 dark:text-slate-400">' + esc(pillarSubtitle(pid)) + '</span>' +
+        '</div>' +
+        '<div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 ' + colCls + ' gap-4">' +
+          cards.map(evidenceCard).join('') +
+        '</div>' +
+      '</div>';
     }).join('');
   }
 
-  // ==================== 4. 指标详情弹窗 ====================
+  function renderMethod() {
+    var el = byId('method-content');
+    if (!el) return;
+    var s = state.signal;
+    var bt = state.backtest;
+    if (!s && !bt) {
+      el.innerHTML = '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">方法论与回测数据未加载</div>';
+      return;
+    }
+    var html = '';
+    if (bt) {
+      var sm = bt.strategy.metrics || {}, bm = bt.buyHold.metrics || {};
+      html += '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm">' +
+        '<div class="flex flex-wrap items-baseline justify-between gap-2 mb-1">' +
+          '<h2 class="text-lg font-bold text-slate-900 dark:text-white">回测：规则策略 vs 一直持有标普 500</h2>' +
+          '<span class="text-xs text-slate-500 dark:text-slate-400">' + esc(bt.meta.period.start) + ' → ' + esc(bt.meta.period.end) + ' · ' + bt.meta.period.months + ' 个月 · 月度</span>' +
+        '</div>' +
+        '<p class="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mb-4">' + esc((bt.meta.notes || []).join(' ')) + '</p>' +
+        '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 p-3 sm:p-4">' +
+          generateCurveSVG(bt.curve) +
+        '</div>' +
+        '<div class="grid grid-cols-2 lg:grid-cols-5 gap-3 mt-4">' +
+          metricCard('年化收益', pct(sm.cagrPct), '一直持有 ' + pct(bm.cagrPct)) +
+          metricCard('最大回撤', (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%'), '一直持有 ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%')) +
+          metricCard('年化波动率', (sm.volatilityPct === undefined ? '—' : sm.volatilityPct + '%'), '一直持有 ' + (bm.volatilityPct === undefined ? '—' : bm.volatilityPct + '%')) +
+          metricCard('夏普比率', String(sm.sharpe), '一直持有 ' + bm.sharpe) +
+          metricCard('变档次数 / 年', String(sm.switchesPerYear), '规则策略月度换仓') +
+        '</div>' +
+        '<p class="mt-4 text-xs text-slate-600 dark:text-slate-300 bg-indigo-50/70 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 rounded-xl p-3.5 leading-relaxed">' +
+          '结论：规则策略在样本期内最大回撤明显低于一直持有（' + (sm.maxDrawdownPct === undefined ? '—' : sm.maxDrawdownPct + '%') + ' vs ' + (bm.maxDrawdownPct === undefined ? '—' : bm.maxDrawdownPct + '%') + '），' +
+          '年化收益 ' + pct(sm.cagrPct) + ' vs ' + pct(bm.cagrPct) + '，波动率与夏普同步改善；代价是约 ' + sm.switchesPerYear + ' 次/年的变档与一定程度的仓位不满。' +
+        '</p>' +
+        '<div class="mt-4 overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">' +
+          '<table class="w-full text-xs text-left text-slate-600 dark:text-slate-300"><thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">' +
+          '<tr><th class="py-2 pl-3 pr-3 font-medium">分档统计（原始分数）</th><th class="py-2 pr-3 font-medium">月份数</th><th class="py-2 pr-3 font-medium">后 3 月均值</th><th class="py-2 pr-3 font-medium">后 6 月均值</th><th class="py-2 pr-3 font-medium">6 月下跌概率</th><th class="py-2 pr-3 font-medium">6 月最大回撤中位</th><th class="py-2 pr-3 font-medium">后 12 月均值</th></tr>' +
+          '</thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">' +
+          (bt.buckets || []).map(function (b) {
+            return '<tr>' +
+              '<td class="py-2 pl-3 pr-3 whitespace-nowrap">' + esc(b.label) + ' <span class="text-slate-400">' + esc(b.range) + '</span></td>' +
+              '<td class="py-2 pr-3 tabular-nums">' + b.count + '</td>' +
+              '<td class="py-2 pr-3 tabular-nums">' + pct((b.fwd3 || {}).avgPct) + '</td>' +
+              '<td class="py-2 pr-3 tabular-nums">' + pct((b.fwd6 || {}).avgPct) + '</td>' +
+              '<td class="py-2 pr-3 tabular-nums">' + ((b.fwd6 || {}).downProbPct === undefined ? '—' : b.fwd6.downProbPct + '%') + '</td>' +
+              '<td class="py-2 pr-3 tabular-nums">' + ((b.fwd6 || {}).medianMaxDrawdownPct === undefined ? '—' : b.fwd6.medianMaxDrawdownPct + '%') + '</td>' +
+              '<td class="py-2 pr-3 tabular-nums">' + pct((b.fwd12 || {}).avgPct) + '</td>' +
+            '</tr>';
+          }).join('') +
+          '</tbody></table>' +
+        '</div>' +
+        '<div class="mt-4 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs text-slate-600 dark:text-slate-300">' +
+          '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 p-3.5">' +
+            '<div class="font-semibold text-slate-800 dark:text-slate-100 mb-1.5">局限与可能失效的情形</div>' +
+            '<ul class="space-y-1.5 list-disc pl-4 leading-relaxed">' + (bt.meta.limitations || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+          '</div>' +
+          '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 p-3.5">' +
+            '<div class="font-semibold text-slate-800 dark:text-slate-100 mb-1.5">数据口径与来源</div>' +
+            '<p class="leading-relaxed">' + esc(bt.meta.source) + '</p>' +
+            '<p class="mt-2 text-slate-400 dark:text-slate-500">回测脚本：etl/backtest.py · 输出 site/data/backtest.json · 每周随数据更新运行一次</p>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    if (s && s.rules) {
+      var r = s.rules;
+      html += '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm space-y-5">' +
+        '<div><h2 class="text-lg font-bold text-slate-900 dark:text-white">完整规则（规则公开、可复核）</h2>' +
+        '<p class="text-xs text-slate-500 dark:text-slate-400 mt-1">每个子信号只取 +1 / 0 / −1 三值；支柱分 = 子信号均值映射到 0–100；战术分 = 30% 周期 + 35% 趋势 + 35% 流动性与信用；估值单独展示。</p></div>' +
+        ruleTable('① 趋势 Trend（35%）', r.trend) +
+        ruleTable('② 周期 Cycle（30%）', r.cycle) +
+        ruleTable('③ 流动性与信用 Risk（35%）', r.risk) +
+        ruleTable('④ 估值 Valuation（单独展示，不计入战术分）', r.valuation) +
+        '<div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">' +
+          '<table class="w-full text-xs text-left text-slate-600 dark:text-slate-300"><thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">' +
+          '<tr><th class="py-2 pl-3 pr-3 font-medium">战术分</th><th class="py-2 pr-3 font-medium">档位</th><th class="py-2 pr-3 font-medium">相对你平时的股票仓位</th><th class="py-2 pr-3 font-medium">说明</th></tr></thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">' +
+          (r.regimes || []).map(function (g) {
+            return '<tr><td class="py-2 pl-3 pr-3 tabular-nums whitespace-nowrap">' + esc(g.range) + '</td><td class="py-2 pr-3 whitespace-nowrap">' + esc(g.emoji) + ' ' + esc(g.label) + '</td><td class="py-2 pr-3 tabular-nums whitespace-nowrap">' + esc(g.pos) + '</td><td class="py-2 pr-3">' + esc(g.oneLiner) + '</td></tr>';
+          }).join('') + '</tbody></table></div>' +
+        '<div class="grid grid-cols-1 lg:grid-cols-2 gap-4">' +
+          '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 p-4">' +
+            '<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">防抖与确认规则</div>' +
+            '<ul class="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed">' + (r.hysteresis || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+          '</div>' +
+          '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 p-4">' +
+            '<div class="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">合规与措辞</div>' +
+            '<ul class="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed">' + (r.compliance || []).map(function (t) { return '<li>' + esc(t) + '</li>'; }).join('') + '</ul>' +
+            '<p class="mt-3 text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">' + esc(s.meta.disclaimer || '') + '</p>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+    }
+    el.innerHTML = html;
+  }
+
+  function metricCard(label, value, sub) {
+    return '<div class="rounded-xl bg-slate-50 dark:bg-slate-900/60 border border-slate-200/70 dark:border-slate-800 p-3.5">' +
+      '<div class="text-[11px] text-slate-500 dark:text-slate-400">' + esc(label) + '</div>' +
+      '<div class="text-lg font-bold text-slate-900 dark:text-white tabular-nums mt-0.5">' + esc(value) + '</div>' +
+      '<div class="text-[11px] text-slate-400 dark:text-slate-500">' + esc(sub) + '</div></div>';
+  }
+
+  function ruleTable(title, rows) {
+    if (!rows || !rows.length) return '';
+    return '<div>' +
+      '<h3 class="text-sm font-semibold text-slate-800 dark:text-slate-100 mb-2">' + esc(title) + '</h3>' +
+      '<div class="overflow-x-auto rounded-xl border border-slate-200/80 dark:border-slate-800">' +
+      '<table class="w-full text-xs text-left text-slate-600 dark:text-slate-300"><thead class="bg-slate-50 dark:bg-slate-900/60 text-slate-500 dark:text-slate-400">' +
+      '<tr><th class="py-2 pl-3 pr-3 font-medium">子信号</th><th class="py-2 pr-3 font-medium">数据</th><th class="py-2 pr-3 font-medium text-emerald-700 dark:text-emerald-400">+1</th><th class="py-2 pr-3 font-medium text-rose-700 dark:text-rose-400">−1</th></tr>' +
+      '</thead><tbody class="divide-y divide-slate-100 dark:divide-slate-800/80">' +
+      rows.map(function (x) {
+        return '<tr><td class="py-2 pl-3 pr-3 font-medium text-slate-800 dark:text-slate-100 whitespace-nowrap">' + esc(x.name) + '</td>' +
+          '<td class="py-2 pr-3">' + esc(x.data) + '</td>' +
+          '<td class="py-2 pr-3">' + esc(x.up) + '</td>' +
+          '<td class="py-2 pr-3">' + esc(x.down) + '</td></tr>';
+      }).join('') + '</tbody></table></div></div>';
+  }
+
+  function generateCurveSVG(curve) {
+    if (!curve || !curve.labels || !curve.labels.length) return '';
+    var w = 760, h = 220, padL = 44, padR = 14, padT = 16, padB = 28;
+    var sVals = curve.strategy || [], bVals = curve.buyHold || [];
+    var all = sVals.concat(bVals);
+    var min = Math.min.apply(null, all), max = Math.max.apply(null, all);
+    var range = (max - min) || 1;
+    min = Math.floor(min / 10) * 10;
+    max = Math.ceil(max / 10) * 10;
+    range = (max - min) || 1;
+    var n = curve.labels.length;
+    function xy(vals) {
+      return vals.map(function (v, i) {
+        var x = padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+        var y = padT + (1 - (v - min) / range) * (h - padT - padB);
+        return x.toFixed(1) + ',' + y.toFixed(1);
+      }).join(' ');
+    }
+    var gridLines = [0, 0.25, 0.5, 0.75, 1].map(function (f) {
+      var y = padT + f * (h - padT - padB);
+      var v = max - f * range;
+      return '<line x1="' + padL + '" y1="' + y.toFixed(1) + '" x2="' + (w - padR) + '" y2="' + y.toFixed(1) + '" stroke="currentColor" stroke-opacity="0.12" stroke-dasharray="3 3"></line>' +
+        '<text x="' + (padL - 6) + '" y="' + (y + 3).toFixed(1) + '" text-anchor="end" font-size="9" fill="currentColor" opacity="0.45">' + v.toFixed(0) + '</text>';
+    }).join('');
+    var ticks = [0, Math.floor(n / 4), Math.floor(n / 2), Math.floor(n * 3 / 4), n - 1];
+    var xLabels = ticks.map(function (i) {
+      var x = padL + (i / Math.max(1, n - 1)) * (w - padL - padR);
+      return '<text x="' + x.toFixed(1) + '" y="' + (h - 8) + '" text-anchor="' + (i === 0 ? 'start' : i === n - 1 ? 'end' : 'middle') + '" font-size="9" fill="currentColor" opacity="0.45">' + esc(curve.labels[i]) + '</text>';
+    }).join('');
+    return '<svg viewBox="0 0 ' + w + ' ' + h + '" class="w-full h-auto overflow-visible" role="img" aria-label="回测净值曲线">' +
+      gridLines + xLabels +
+      '<polyline fill="none" stroke="#94a3b8" stroke-width="1.6" stroke-dasharray="4 3" points="' + xy(bVals) + '"></polyline>' +
+      '<polyline fill="none" stroke="#4f46e5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" points="' + xy(sVals) + '"></polyline>' +
+      '<g font-size="10" fill="currentColor" opacity="0.75">' +
+        '<rect x="' + (w - 210) + '" y="6" width="10" height="3" fill="#4f46e5"></rect><text x="' + (w - 195) + '" y="12">规则策略</text>' +
+        '<rect x="' + (w - 130) + '" y="6" width="10" height="3" fill="#94a3b8"></rect><text x="' + (w - 115) + '" y="12">一直持有标普 500</text>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  // ==================== 4. 指标 / 证据卡片详情弹窗 ====================
   function buildItemBrief(item) {
     var win = item.percentileWindow || 20;
     var tag = isLive() ? '核实一手指标底稿' : '核实一手指标底稿 · 模拟演示';
@@ -301,27 +786,38 @@
       '指标名称：' + item.name,
       '本期数值：' + item.value + '（边际变化：' + item.change + '）',
       '统计口径：' + item.caliber,
-      '历史分位：处于近' + win + '年 ' + item.percentile + '% 分位（' + item.statusText + '）',
+      (item.longRef ? '长期参照：' + item.longRef.label + '（' + item.longRef.basis + '，' + item.longRef.percentile + '% 分位）' : '历史分位：处于近' + win + '年 ' + item.percentile + '% 分位（' + item.statusText + '）'),
       '核心解读：' + item.summary,
       '官方来源：' + item.source + (item.sourceUrl ? '（' + item.sourceUrl + '）' : ''),
       '数据更新：' + updateLabel() + (isLive() ? '' : '（模拟数据）')
     ];
+    if (item.trend3m) lines.splice(4, 0, '近 3 个月方向：' + item.trend3m.change);
     return lines.join('\n');
   }
 
-  function openDetailModal(itemId) {
-    var item = findItem(itemId);
-    if (!item) return;
-    state.modalItem = item;
-    var sc = statusOf(item.status);
-    var win = item.percentileWindow || 20;
+  function buildCardBrief(c) {
+    var lines = [
+      '【决策雷达 · ' + (c.kind === 'signal' ? '子信号' : '参考指标') + '底稿' + (isLive() ? '' : ' · 模拟演示') + '】',
+      '名称：' + c.name + '（' + (PILLAR_LABELS[c.pillar] || '') + '）',
+      '本期读值：' + c.value,
+      '方向标签：' + (c.directionLabel || '→ 平稳'),
+      '对档位贡献：' + (c.contributionText || '参考'),
+      (c.ruleUp ? '规则 +1：' + c.ruleUp + '；规则 −1：' + c.ruleDown : ''),
+      '核心解读：' + (c.detail || c.summary || ''),
+      '数据来源：' + (c.source || '') + (c.sourceUrl ? '（' + c.sourceUrl + '）' : ''),
+      '数据更新：' + updateLabel() + (isLive() ? '' : '（模拟数据）')
+    ];
+    return lines.filter(function (x) { return x; }).join('\n');
+  }
 
-    byId('modal-dot').className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + sc.dot;
-    byId('modal-title').textContent = item.name;
+  function showDetail(f) {
+    state.modalItem = f.raw || null;
+    byId('modal-dot').className = 'w-2.5 h-2.5 rounded-full shrink-0 ' + f.dotCls;
+    byId('modal-title').textContent = f.name;
     var src = byId('modal-source');
-    src.textContent = item.source;
-    if (item.sourceUrl) {
-      src.href = item.sourceUrl;
+    src.textContent = f.source || '来源';
+    if (f.sourceUrl) {
+      src.href = f.sourceUrl;
       src.classList.remove('pointer-events-none');
       src.title = '打开官方来源核对原始数据';
     } else {
@@ -329,33 +825,77 @@
       src.classList.add('pointer-events-none');
       src.title = '';
     }
-    byId('modal-value').textContent = item.value;
+    byId('modal-value').textContent = f.value;
     var changeEl = byId('modal-change');
-    changeEl.textContent = '环比/边际 ' + item.change;
-    changeEl.className = 'text-sm font-semibold tabular-nums ' + (item.changeTone === 'good'
+    changeEl.textContent = f.changeLine || '';
+    changeEl.className = 'text-sm font-semibold tabular-nums ' + (f.changeTone === 'good'
       ? 'text-emerald-600 dark:text-emerald-400'
-      : item.changeTone === 'bad'
+      : f.changeTone === 'bad'
         ? 'text-rose-600 dark:text-rose-400'
         : 'text-slate-500 dark:text-slate-400');
-    byId('modal-caliber').textContent = '口径与统计期：' + item.caliber + ' · 数据截至 ' + (item.asOf || '—');
+    byId('modal-caliber').textContent = f.caliberLine || '';
     var badge = byId('modal-percentile-badge');
-    badge.textContent = '近' + win + '年 ' + item.percentile + '% 分位 · ' + item.statusText;
-    badge.className = 'inline-block px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums ' + sc.badge;
+    badge.textContent = f.badgeText || '';
+    badge.className = 'inline-block px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums ' + f.badgeCls;
 
-    var vals = (item.series || []);
-    var labels = item.seriesLabels || [];
-    var rangeText = vals.length ? ('区间：' + fmtSeriesValue(Math.min.apply(null, vals), item.unit) + ' ~ ' + fmtSeriesValue(Math.max.apply(null, vals), item.unit)) : '';
+    var vals = f.series || [];
+    var labels = f.labels || [];
+    var rangeText = vals.length ? ('区间：' + fmtSeriesValue(Math.min.apply(null, vals), f.unit) + ' ~ ' + fmtSeriesValue(Math.max.apply(null, vals), f.unit)) : '';
     byId('modal-range-label').textContent = rangeText;
     var chartLabel = '近 ' + vals.length + ' 个月' + (isLive() ? '官方' : '模拟') + '走势';
     if (labels.length) chartLabel += '（' + labels[0] + ' → ' + labels[labels.length - 1] + '）';
     byId('modal-chart-label').textContent = chartLabel;
-    byId('modal-chart-container').innerHTML = generateLargeChartSVG(vals, sc.stroke, labels, item.unit);
-    byId('modal-desc').textContent = item.detail || item.summary || '';
-    byId('modal-brief-text').textContent = buildItemBrief(item);
+    byId('modal-chart-container').innerHTML = generateLargeChartSVG(vals, f.stroke, labels, f.unit);
+    byId('modal-desc').textContent = f.desc || '';
+    byId('modal-brief-text').textContent = f.briefText || '';
 
     var modal = byId('detail-modal');
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+  }
+
+  function openDetailModal(itemId) {
+    var item = findItem(itemId);
+    if (!item) return;
+    var sc = statusOf(item.status);
+    var win = item.percentileWindow || 20;
+    var badgeText = item.longRef
+      ? '长期参照：' + item.longRef.label + '（BAA 利差 ' + item.longRef.percentile + '% 分位）'
+      : '近' + win + '年 ' + item.percentile + '% 分位 · ' + item.statusText;
+    showDetail({
+      raw: item, name: item.name, value: item.value,
+      changeLine: '环比/边际 ' + item.change, changeTone: item.changeTone,
+      caliberLine: '口径与统计期：' + item.caliber + ' · 数据截至 ' + (item.asOf || '—'),
+      badgeText: badgeText, badgeCls: sc.badge, dotCls: sc.dot, stroke: sc.stroke,
+      series: item.series || [], labels: item.seriesLabels || [], unit: item.unit,
+      desc: item.detail || item.summary || '', source: item.source, sourceUrl: item.sourceUrl,
+      briefText: buildItemBrief(item)
+    });
+  }
+
+  function openEvidenceModal(cardId) {
+    var s = state.signal;
+    if (!s || !s.evidence) return;
+    var c = null;
+    s.evidence.forEach(function (x) { if (x.id === cardId) c = x; });
+    if (!c) return;
+    var key = c.kind === 'signal'
+      ? (c.contribution === 1 ? 'green' : c.contribution === -1 ? 'red' : 'yellow')
+      : (c.directionTone === 'bad' ? 'red' : c.directionTone === 'good' ? 'green' : 'yellow');
+    var sc = STATUS[key] || STATUS.yellow;
+    var badgeText = c.kind === 'signal'
+      ? '对档位贡献 ' + c.contributionText + ' · 方向 ' + (c.directionLabel || '')
+      : '仅作参考 · 不计入战术分 · 方向 ' + (c.directionLabel || '');
+    showDetail({
+      raw: c, name: c.name, value: c.value,
+      changeLine: c.change ? '环比/边际 ' + c.change : '方向 ' + (c.directionLabel || ''),
+      changeTone: c.changeTone || (c.directionTone === 'bad' ? 'bad' : c.directionTone === 'good' ? 'good' : 'flat'),
+      caliberLine: (c.kind === 'signal' ? '子信号口径：' : '参考指标口径：') + (c.unit ? '单位 ' + c.unit + ' · ' : '') + '数据更新 ' + updateLabel(),
+      badgeText: badgeText, badgeCls: sc.badge, dotCls: sc.dot, stroke: sc.stroke,
+      series: c.series || [], labels: c.labels || [], unit: c.unit || '',
+      desc: c.detail || c.summary || '', source: c.source, sourceUrl: c.sourceUrl,
+      briefText: buildCardBrief(c)
+    });
   }
 
   function closeDetailModal() {
@@ -623,6 +1163,36 @@
     byId('export-mode-note').textContent = isLive() ? '官方数据已核验' : '模拟演示数据';
     byId('export-mode-note').className = (isLive() ? 'text-emerald-400/90' : 'text-amber-400/90') + ' mt-0.5';
 
+    var s = state.signal;
+    var concl = byId('export-conclusion');
+    if (concl) {
+      if (s) {
+        var delta = s.scoreChange;
+        var dTxt = (delta === null || delta === undefined) ? '' : (delta === 0 ? '持平' : (delta > 0 ? '↑ +' : '↓ ') + delta);
+        var trig = (s.triggers || []).filter(function (t) { return !t.met; }).slice(0, 2).map(function (t) {
+          return (t.direction === 'down' ? '⬇ ' : '⬆ ') + t.label + '（' + t.distance + '）';
+        });
+        concl.innerHTML =
+          '<div class="flex flex-wrap items-end justify-between gap-2">' +
+            '<div class="flex flex-wrap items-baseline gap-2">' +
+              '<span class="text-2xl font-extrabold" style="color:' + (REGIME_HEX[s.regime.key] || '#fff') + '">' + s.regime.emoji + ' ' + esc(s.regime.label) + '</span>' +
+              '<span class="text-base font-bold text-white tabular-nums">战术分 ' + s.score + ' / 100</span>' +
+              (s.prevWeekScore === null || s.prevWeekScore === undefined ? '' : '<span class="text-[11px] text-slate-400 tabular-nums">上周 ' + s.prevWeekScore + ' · ' + dTxt + '</span>') +
+            '</div>' +
+            '<span class="text-[11px] px-2 py-0.5 rounded-full bg-white/10 text-slate-200">相对你平时的股票仓位 ' + esc(s.regime.pos) + '</span>' +
+          '</div>' +
+          '<p class="mt-2 text-sm font-semibold text-white leading-snug">' + esc(s.oneLiner) + '</p>' +
+          '<div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-[11px] text-slate-300">' +
+            '<span>长期水位：' + esc(s.valuation.waterLabel) + '</span>' +
+            '<span>象限：' + esc(s.quadrant.shortLabel || s.quadrant.label.split('（')[0]) + '</span>' +
+            '<span>下次确认：' + esc(s.meta.nextConfirmLabel || '—') + '</span>' +
+          '</div>' +
+          (trig.length ? '<div class="mt-2 pt-2 border-t border-white/10 text-[11px] text-slate-300 leading-relaxed">下一步看什么：' + esc(trig.join('；')) + '</div>' : '');
+      } else {
+        concl.innerHTML = '';
+      }
+    }
+
     byId('export-overview-tags').innerHTML = (state.macro.overview || []).map(function (o) {
       var cls = EXPORT_OVERVIEW[o.status] || EXPORT_OVERVIEW.green;
       return '<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg ' + cls + ' text-[11px] tabular-nums">' +
@@ -632,6 +1202,9 @@
     byId('export-metrics-grid').innerHTML = coreExportItems().map(function (item) {
       var sc = statusOf(item.status);
       var win = item.percentileWindow || 20;
+      var note = item.longRef
+        ? '长期参照：' + item.longRef.label + '（BAA ' + item.longRef.percentile + '% 分位）'
+        : '近' + win + '年 ' + item.percentile + '% 分位 · ' + esc(String(item.statusText || '').split(' · ')[0]);
       return '<div class="rounded-xl bg-white/5 border border-white/10 p-3">' +
         '<div class="flex items-center justify-between text-[11px] text-slate-300">' +
         '<span class="truncate">' + esc(item.name) + '</span>' +
@@ -639,21 +1212,48 @@
         '<div class="mt-1.5 flex items-baseline gap-1.5 tabular-nums">' +
         '<span class="text-lg font-bold text-white">' + esc(item.value) + '</span>' +
         '<span class="text-[11px] text-slate-400">' + esc(item.change) + '</span></div>' +
-        '<div class="mt-1 text-[10px] text-slate-400 tabular-nums">近' + win + '年 ' + item.percentile + '% 分位 · ' + esc(String(item.statusText || '').split(' · ')[0]) + '</div></div>';
+        '<div class="mt-1 text-[10px] text-slate-400 tabular-nums">' + note + '</div></div>';
     }).join('');
     byId('export-watermark-preview').textContent = state.watermark || 'macroradar.io';
   }
 
   function buildDailyBriefFromMacro() {
+    var s = state.signal;
     var lines = [];
-    lines.push('【MacroRadar 每日宏观核实底稿】' + (isLive() ? '' : '（模拟演示）'));
-    lines.push('更新时间：' + updateLabel());
-    lines.push('综合温度：' + (state.macro.overview || []).map(function (o) { return o.label; }).join(' | '));
+    if (s) {
+      lines.push('【MacroRadar 决策雷达 · 核实底稿】' + (isLive() ? '' : '（模拟演示）'));
+      lines.push('更新时间：' + updateLabel() + ' · 下次档位确认：' + (s.meta.nextConfirmLabel || '—'));
+      lines.push('');
+      lines.push('本周档位：' + s.regime.emoji + ' ' + s.regime.label + ' ｜ 战术分 ' + s.score + ' / 100' +
+        (s.prevWeekScore === null || s.prevWeekScore === undefined ? '' : '（上周 ' + s.prevWeekScore + '）'));
+      lines.push('一句话：' + s.oneLiner);
+      lines.push('相对仓位：你平时股票仓位的 ' + s.regime.pos);
+      lines.push('长期水位：' + s.valuation.waterLabel);
+      lines.push('增长 × 通胀象限：' + s.quadrant.label);
+      lines.push('');
+      (s.pillars || []).forEach(function (p) {
+        lines.push('- ' + p.name + ' ' + p.score + (p.weight ? '（权重 ' + p.weight + '%）' : '（不计分）') + '：' + p.reason);
+      });
+      lines.push('');
+      lines.push('本周变化：' + (!s.changes || !s.changes.length ? '无变化' : s.changes.map(function (c) { return c.text; }).join('；')));
+      lines.push('');
+      lines.push('触发条件：');
+      (s.triggers || []).forEach(function (t) {
+        lines.push((t.met ? '✔' : '·') + ' [' + t.target + '] ' + t.label + ' —— ' + t.current + '，' + t.distance);
+      });
+      lines.push('');
+    } else {
+      lines.push('【MacroRadar 每日宏观核实底稿】' + (isLive() ? '' : '（模拟演示）'));
+      lines.push('更新时间：' + updateLabel());
+      lines.push('综合温度：' + (state.macro.overview || []).map(function (o) { return o.label; }).join(' | '));
+    }
     lines.push('');
     lines.push('核心指标速览：');
     var idx = 1;
     allItems().forEach(function (it) {
-      lines.push(idx + '. ' + it.name + '：' + it.value + '（' + it.change + '，' + it.caliber + '，近' + (it.percentileWindow || 20) + '年 ' + it.percentile + '% 分位，来源：' + it.source + '）');
+      lines.push(idx + '. ' + it.name + '：' + it.value + '（' + it.change + '，' + it.caliber + '，' +
+        (it.longRef ? '长期参照 ' + it.longRef.label + '（BAA ' + it.longRef.percentile + '% 分位）' : '近' + (it.percentileWindow || 20) + '年 ' + it.percentile + '% 分位') +
+        '，来源：' + it.source + '）');
       idx++;
     });
     lines.push('');
@@ -746,7 +1346,7 @@
   }
 
   function switchMainTab(tabName) {
-    ['macro', '13f', 'ai'].forEach(function (t) {
+    ['macro', 'method', '13f', 'ai'].forEach(function (t) {
       var view = byId('view-' + t);
       var btn = byId('tab-btn-' + t);
       if (!view || !btn) return;
@@ -803,17 +1403,36 @@
       btn.addEventListener('click', function () { switchMainTab(btn.dataset.tab); });
     });
 
-    byId('filter-pills').addEventListener('click', function (e) {
-      var btn = e.target.closest('[data-filter]');
+    byId('evidence-pills').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-evidence-pillar]');
       if (!btn) return;
-      state.filter = btn.dataset.filter;
-      renderFilters();
-      renderMacroSections();
+      state.evidencePillar = btn.dataset.evidencePillar;
+      renderEvidencePills();
+      renderEvidence();
     });
 
     byId('macro-sections-container').addEventListener('click', function (e) {
-      var card = e.target.closest('[data-item-id]');
-      if (card) openDetailModal(card.dataset.itemId);
+      var refCard = e.target.closest('[data-item-id]');
+      if (refCard) { openDetailModal(refCard.dataset.itemId); return; }
+      var sigCard = e.target.closest('[data-evidence-id]');
+      if (sigCard) openEvidenceModal(sigCard.dataset.evidenceId);
+    });
+
+    byId('decision-pillars').addEventListener('click', function (e) {
+      var btn = e.target.closest('[data-pillar-jump]');
+      if (!btn) return;
+      state.evidencePillar = btn.dataset.pillarJump;
+      renderEvidencePills();
+      renderEvidence();
+      var det = byId('evidence-details');
+      if (det) det.open = true;
+      var target = byId('evidence-details');
+      if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+
+    byId('view-macro').addEventListener('click', function (e) {
+      var go = e.target.closest('[data-goto-method]');
+      if (go) switchMainTab('method');
     });
 
     byId('inst-tabs').addEventListener('click', function (e) {
@@ -914,25 +1533,43 @@
     }
   }
 
+  async function loadJsonData(url, validate) {
+    try {
+      var res = await fetch(url, { cache: 'no-store' });
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      var data = await res.json();
+      if (!validate(data)) throw new Error('数据格式异常');
+      return data;
+    } catch (err) {
+      return null;
+    }
+  }
+
   function renderAll() {
     renderBanner();
-    renderOverview();
-    renderFilters();
-    renderMacroSections();
+    renderDecision();
+    renderMethod();
     renderInstTabs();
     renderInstitution(state.inst || Object.keys(instBook())[0]);
     renderAiChain();
 
     var hash = String(location.hash || '').replace('#', '');
-    if (hash === '13f' || hash === 'ai') switchMainTab(hash);
+    if (hash === '13f' || hash === 'ai' || hash === 'method') switchMainTab(hash);
   }
 
   async function init() {
     initTheme();
     bindStaticEvents();
-    var loaded = await Promise.all([loadMacroData(), load13fData()]);
+    var loaded = await Promise.all([
+      loadMacroData(),
+      load13fData(),
+      loadJsonData('data/signal.json', function (d) { return !!(d && d.regime && d.pillars && d.evidence); }),
+      loadJsonData('data/backtest.json', function (d) { return !!(d && d.buckets && d.curve && d.meta); })
+    ]);
     state.macro = loaded[0];
     state.inst13f = loaded[1];
+    state.signal = loaded[2];
+    state.backtest = loaded[3];
     if (!state.macro) {
       byId('macro-sections-container').innerHTML =
         '<div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-500">数据加载失败：请通过本地服务器或线上地址访问（直接双击打开时需保留与 data 目录的相对路径）。</div>';

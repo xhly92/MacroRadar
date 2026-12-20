@@ -98,3 +98,49 @@ body {
   .lg\:col-span-4 { grid-column: span 4 / span 4; }
   .lg\:col-span-5 { grid-column: span 5 / span 5; }
 }
+
+/* V4.0 决策雷达新增工具类（补齐预编译 Tailwind 未包含的组合） */
+.bg-amber-100 { background-color: #fef3c7; }
+.bg-rose-600 { background-color: #e11d48; }
+.bg-white\/10 { background-color: rgb(255 255 255 / 0.1); }
+.bg-indigo-50\/70 { background-color: rgb(238 242 255 / 0.7); }
+.dark .dark\:bg-slate-900\/30 { background-color: rgb(15 23 42 / 0.3); }
+.dark .dark\:bg-slate-900\/50 { background-color: rgb(15 23 42 / 0.5); }
+.dark .dark\:hover\:bg-slate-900\/40:hover { background-color: rgb(15 23 42 / 0.4); }
+.dark .dark\:text-amber-400 { color: #fbbf24; }
+.text-amber-600 { color: #d97706; }
+.hover\:bg-slate-50\/70:hover { background-color: rgb(248 250 252 / 0.7); }
+.hover\:underline:hover { text-decoration-line: underline; }
+.divide-y > :not([hidden]) ~ :not([hidden]) { border-top-width: 1px; border-bottom-width: 0px; }
+.divide-slate-100 > :not([hidden]) ~ :not([hidden]) { border-color: #f1f5f9; }
+.dark .dark\:divide-slate-800\/80 > :not([hidden]) ~ :not([hidden]) { border-color: rgb(30 41 59 / 0.8); }
+.duration-500 { transition-duration: 500ms; }
+.font-extrabold { font-weight: 800; }
+.gap-x-3 { column-gap: 0.75rem; }
+.gap-x-4 { column-gap: 1rem; }
+.leading-none { line-height: 1; }
+.mb-4 { margin-bottom: 1rem; }
+.ml-2 { margin-left: 0.5rem; }
+.ml-auto { margin-left: auto; }
+.mt-2\.5 { margin-top: 0.625rem; }
+.my-3 { margin-top: 0.75rem; margin-bottom: 0.75rem; }
+.pb-5 { padding-bottom: 1.25rem; }
+.pl-3 { padding-left: 0.75rem; }
+.pl-4 { padding-left: 1rem; }
+.pr-3 { padding-right: 0.75rem; }
+.px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+.rounded-md { border-radius: 0.375rem; }
+.select-none { user-select: none; }
+.space-y-1\.5 > :not([hidden]) ~ :not([hidden]) { margin-top: 0.375rem; }
+.space-y-4 > :not([hidden]) ~ :not([hidden]) { margin-top: 1rem; }
+@media (min-width: 640px) {
+  .sm\:p-4 { padding: 1rem; }
+  .sm\:text-4xl { font-size: 2.25rem; line-height: 2.5rem; }
+  .sm\:text-\[13px\] { font-size: 13px; }
+  .sm\:text-\[15px\] { font-size: 15px; }
+}
+@media (min-width: 1024px) {
+  .lg\:grid-cols-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lg\:items-end { align-items: flex-end; }
+  .lg\:w-\[380px\] { width: 380px; }
+}

@@ -1,11 +1,11 @@
 {
   "meta": {
     "mode": "live",
-    "version": "1.0.0",
-    "updatedLabel": "2026-12-20 02:08",
-    "generatedAt": "2026-12-20T02:08:12+08:00",
+    "version": "4.0.0",
+    "updatedLabel": "2026-12-20 09:51",
+    "generatedAt": "2026-12-20T09:51:35+08:00",
     "asOf": "2026-12-19",
-    "disclaimer": "本站仅聚合公开官方统计数据与历史分位计算，不构成任何投资建议。",
+    "disclaimer": "本站仅聚合公开官方统计数据、历史分位计算与规则化模型信号，不构成任何投资建议。",
     "failed": []
   },
   "overview": [
@@ -76,7 +76,14 @@
           ],
           "unit": "%",
           "asOf": "2026-10-01",
-          "rawValue": 3.2611
+          "rawValue": 3.2611,
+          "trend3m": {
+            "direction": "up",
+            "change": "+0.27%",
+            "changePct": 8.87,
+            "tone": "bad",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "cpi",
@@ -123,7 +130,14 @@
           ],
           "unit": "%",
           "asOf": "2026-11-01",
-          "rawValue": 3.7325
+          "rawValue": 3.7325,
+          "trend3m": {
+            "direction": "up",
+            "change": "+0.02%",
+            "changePct": 0.53,
+            "tone": "bad",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "unrate",
@@ -170,7 +184,14 @@
           ],
           "unit": "%",
           "asOf": "2026-11-01",
-          "rawValue": 4.0
+          "rawValue": 4.0,
+          "trend3m": {
+            "direction": "down",
+            "change": "-0.10%",
+            "changePct": -2.44,
+            "tone": "good",
+            "lookbackMonths": 3
+          }
         }
       ]
     },
@@ -224,7 +245,14 @@
           ],
           "unit": "%",
           "asOf": "2026-12-19",
-          "rawValue": 4.25
+          "rawValue": 4.25,
+          "trend3m": {
+            "direction": "up",
+            "change": "+25bps",
+            "changePct": 6.25,
+            "tone": "bad",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "dgs10",
@@ -271,7 +299,14 @@
           ],
           "unit": "%",
           "asOf": "2026-12-17",
-          "rawValue": 4.99
+          "rawValue": 4.99,
+          "trend3m": {
+            "direction": "up",
+            "change": "+5bps",
+            "changePct": 1.01,
+            "tone": "bad",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "t10y2y",
@@ -318,7 +353,14 @@
           ],
           "unit": "%",
           "asOf": "2026-12-18",
-          "rawValue": 0.17
+          "rawValue": 0.17,
+          "trend3m": {
+            "direction": "down",
+            "change": "-8bps",
+            "changePct": -32.0,
+            "tone": "bad",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "walcl",
@@ -365,7 +407,14 @@
           ],
           "unit": "$T",
           "asOf": "2026-12-16",
-          "rawValue": 6.7497
+          "rawValue": 6.7497,
+          "trend3m": {
+            "direction": "up",
+            "change": "+$3B",
+            "changePct": 0.05,
+            "tone": "good",
+            "lookbackMonths": 3
+          }
         }
       ]
     },
@@ -388,7 +437,7 @@
           "source": "FRED: BAMLH0A0HYM2",
           "sourceUrl": "https://fred.stlouisfed.org/series/BAMLH0A0HYM2",
           "summary": "信用利差小幅收窄至 3.71%，融资环境仍属宽松但需留意边际变化。",
-          "detail": "高收益债期权调整利差（HY OAS）是信用市场的“金丝雀”，往往领先股市见顶。当前读数处于近 3 年 96% 分位（黄灯 · 低位波动），较上期变化 -18bps，统计期 2026-12-17，数据来源 FRED: BAMLH0A0HYM2。",
+          "detail": "高收益债期权调整利差（HY OAS）是信用市场的“金丝雀”，往往领先股市见顶。FRED 官方高收益序列仅约 3 年历史，分位参考意义有限，因此长期参照改用 Moody's BAA 企业债利差近 30 年分位：当前 BAA 利差 1.59%，处于 9% 分位（偏低）；同时重点观察 HY OAS 本身近 3 个月的方向（当前 3 个月变化 +101bps）。",
           "series": [
             2.88,
             3.12,
@@ -419,7 +468,21 @@
           ],
           "unit": "%",
           "asOf": "2026-12-17",
-          "rawValue": 3.71
+          "rawValue": 3.71,
+          "trend3m": {
+            "direction": "up",
+            "change": "+101bps",
+            "changePct": 37.41,
+            "tone": "bad",
+            "lookbackMonths": 3
+          },
+          "longRef": {
+            "label": "偏低",
+            "percentile": 9,
+            "windowYears": 30,
+            "basis": "Moody's BAA 企业债利差（BAA10Y）近 30 年分位",
+            "current": 1.59
+          }
         },
         {
           "id": "vix",
@@ -466,7 +529,14 @@
           ],
           "unit": "pt",
           "asOf": "2026-12-17",
-          "rawValue": 20.38
+          "rawValue": 20.38,
+          "trend3m": {
+            "direction": "up",
+            "change": "+4.94",
+            "changePct": 31.99,
+            "tone": "bad",
+            "lookbackMonths": 3
+          }
         }
       ]
     },
@@ -520,7 +590,14 @@
           ],
           "unit": "x",
           "asOf": "2026-12-01",
-          "rawValue": 38.3314
+          "rawValue": 38.3314,
+          "trend3m": {
+            "direction": "down",
+            "change": "-2.0x",
+            "changePct": -4.97,
+            "tone": "good",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "pe",
@@ -567,7 +644,14 @@
           ],
           "unit": "x",
           "asOf": "2026-12-01",
-          "rawValue": 25.061
+          "rawValue": 25.061,
+          "trend3m": {
+            "direction": "down",
+            "change": "-0.9x",
+            "changePct": -3.43,
+            "tone": "good",
+            "lookbackMonths": 3
+          }
         },
         {
           "id": "erp",
@@ -614,7 +698,14 @@
           ],
           "unit": "%",
           "asOf": "2026-12-01",
-          "rawValue": -0.9997
+          "rawValue": -0.9997,
+          "trend3m": {
+            "direction": "up",
+            "change": "+0.44%",
+            "changePct": -30.42,
+            "tone": "good",
+            "lookbackMonths": 3
+          }
         }
       ]
     }

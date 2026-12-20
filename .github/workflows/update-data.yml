@@ -50,6 +50,25 @@ jobs:
         run: python -u etl/fetch_macro.py
 
       # SEC EDGAR 13F-HR：抓取 17 家重点机构最近两期持仓并对比（单家失败沿用上次 13f.json）
+      # 标普 / 11 个行业 ETF / 等权 RSP 日线：趋势、板块广度、等权vs市值加权
+      - name: Fetch ETF prices (Yahoo Finance)
+        run: python -u etl/fetch_prices.py
+
+      # 纯函数打分引擎：子信号 → 支柱 → 战术分 → 五档结论（含每周五防抖与快速熔断）
+      # 同时改写 daily_brief.txt（结论在前）、weekly_report.txt 与 site/data/feed.xml
+      - name: Compute decision signal (weekly confirmed)
+        run: python -u etl/signals.py
+
+      # 规则回测（1990 年至今，月度）：每周六 UTC（北京时间周六 08:00 批）或手动触发时运行
+      - name: Rule backtest (weekly)
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "6" ] || [ ! -f site/data/backtest.json ]; then
+            python -u etl/backtest.py
+          else
+            echo "skip backtest (runs Saturdays UTC / workflow_dispatch)"
+          fi
+
+      # SEC EDGAR 13F-HR：抓取 17 家重点机构最近两期持仓并对比（单家失败沿用上次 13f.json）
       - name: Fetch SEC EDGAR 13F holdings
         env:
           SEC_USER_AGENT: MacroRadar Research xhly92@gmail.com
@@ -68,13 +87,35 @@ jobs:
           assert f['meta']['mode'] == 'live', f['meta']
           assert len(f['institutions']) >= 12, len(f['institutions'])
           print('13f.json OK:', f['meta']['updatedLabel'], 'institutions:', len(f['institutions']), 'failed:', f['meta'].get('failed'))
+
+          p = json.load(open('site/data/prices.json', encoding='utf-8'))
+          assert p['spy']['close'] > 0 and p['breadth']['total'] == 11, p.get('meta')
+          print('prices.json OK:', p['meta']['updatedLabel'], 'breadth', p['breadth']['count'], '/', p['breadth']['total'])
+
+          inp = json.load(open('site/data/inputs.json', encoding='utf-8'))
+          assert len(inp['series']) >= 12, len(inp['series'])
+          assert len(inp['shiller']['CAPE']['values']) > 1000
+          print('inputs.json OK: series', len(inp['series']), 'failed:', inp['meta'].get('failed'))
+
+          s = json.load(open('site/data/signal.json', encoding='utf-8'))
+          assert s['regime']['label'] in ('积极', '偏多', '中性', '偏防守', '防守'), s['regime']
+          assert 0 <= s['score'] <= 100 and len(s['pillars']) == 4
+          assert len(s['subSignals']) == 13, len(s['subSignals'])
+          assert len(s['evidence']) >= 20, len(s['evidence'])
+          print('signal.json OK:', s['meta']['updatedLabel'], s['regime']['label'], s['score'], 'confirmedWeek', s['meta'].get('confirmedWeek'))
+
+          b = json.load(open('site/data/backtest.json', encoding='utf-8'))
+          assert len(b['buckets']) == 5 and len(b['curve']['strategy']) > 300
+          print('backtest.json OK:', b['meta']['period'], 'strategy CAGR', b['strategy']['metrics']['cagrPct'])
           PY
 
       - name: Commit updated data
         run: |
           git config user.name "macroRadar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add site/data/macro.json site/data/daily_brief.txt site/data/13f.json etl/data/cusip_ticker_map.json
+          git add site/data/macro.json site/data/daily_brief.txt site/data/13f.json \
+            site/data/prices.json site/data/inputs.json site/data/signal.json site/data/backtest.json \
+            site/data/feed.xml site/data/weekly_report.txt etl/signal_state.json etl/data/cusip_ticker_map.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

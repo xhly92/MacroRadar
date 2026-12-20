@@ -285,6 +285,27 @@ INDICATORS: list[dict[str, Any]] = [
 ]
 
 
+# ==================== 扩展 FRED 序列（供信号引擎 inputs.json） ====================
+# (FRED 代码, 频率, inputs.json 中保留年数)
+EXTRA_SERIES: list[tuple[str, str, int]] = [
+    ("SP500", "D", 3),
+    ("SAHMREALTIME", "M", 4),
+    ("ICSA", "W", 3),
+    ("CFNAIMA3", "M", 4),
+    ("PCEPILFE", "M", 4),
+    ("DFEDTARU", "D", 3),
+    ("T10Y3M", "D", 2),
+    ("BAMLH0A0HYM2", "D", 1),
+    ("NFCI", "W", 2),
+    ("VIXCLS", "D", 1),
+    ("VXVCLS", "D", 2),
+    ("WALCL", "W", 2),
+    ("WTREGEN", "W", 2),
+    ("RRPONTSYD", "D", 2),
+    ("BAA10Y", "D", 1),
+]
+
+
 # ==================== 通用工具 ====================
 def worse_status(a: str, b: str) -> str:
     return a if STATUS_ORDER.index(a) >= STATUS_ORDER.index(b) else b
@@ -440,9 +461,8 @@ def http_get(url: str, params: dict[str, str] | None = None, timeout: int = 45,
     raise RuntimeError(f"request failed after {retries} attempts: {last_err}")
 
 
-def fetch_fred(ind: dict[str, Any]) -> tuple[list[pd.Timestamp], list[float]]:
-    """返回 (dates, values)，已按 transform 处理（level / yoy / trillions）。"""
-    sid = ind["series_id"]
+def _fred_observations(sid: str) -> tuple[list[pd.Timestamp], list[float]]:
+    """从 FRED 取原始序列（有 Key 走官方 API，无 Key 走公开 CSV）。"""
     api_key = os.environ.get("FRED_API_KEY", "").strip()
     dates: list[pd.Timestamp] = []
     values: list[float] = []
@@ -462,23 +482,33 @@ def fetch_fred(ind: dict[str, Any]) -> tuple[list[pd.Timestamp], list[float]]:
             if ob.get("value") not in (".", "", None):
                 dates.append(pd.Timestamp(ob["date"]))
                 values.append(float(ob["value"]))
-    else:
-        text = http_get(
-            "https://fred.stlouisfed.org/graph/fredgraph.csv",
-            params={"id": sid},
-            timeout=25,
-            retries=2,
-        )
-        df = pd.read_csv(io.StringIO(text))
-        if df.shape[1] < 2:
-            raise RuntimeError(f"unexpected FRED CSV format for {sid}: {str(text)[:80]}")
-        df = df.iloc[:, :2].copy()
-        df.columns = ["date", "value"]
-        df["date"] = pd.to_datetime(df["date"], errors="coerce")
-        df["value"] = pd.to_numeric(df["value"], errors="coerce")
-        df = df.dropna()
-        dates = list(df["date"])
-        values = [float(v) for v in df["value"]]
+        return dates, values
+    text = http_get(
+        "https://fred.stlouisfed.org/graph/fredgraph.csv",
+        params={"id": sid},
+        timeout=25,
+        retries=2,
+    )
+    df = pd.read_csv(io.StringIO(text))
+    if df.shape[1] < 2:
+        raise RuntimeError(f"unexpected FRED CSV format for {sid}: {str(text)[:80]}")
+    df = df.iloc[:, :2].copy()
+    df.columns = ["date", "value"]
+    df["date"] = pd.to_datetime(df["date"], errors="coerce")
+    df["value"] = pd.to_numeric(df["value"], errors="coerce")
+    df = df.dropna()
+    return list(df["date"]), [float(v) for v in df["value"]]
+
+
+def fetch_fred_series(sid: str) -> tuple[list[pd.Timestamp], list[float]]:
+    """通用：取任意 FRED 序列原始值（供 inputs.json 扩展指标使用）。"""
+    return _fred_observations(sid)
+
+
+def fetch_fred(ind: dict[str, Any]) -> tuple[list[pd.Timestamp], list[float]]:
+    """返回 (dates, values)，已按 transform 处理（level / yoy / trillions）。"""
+    sid = ind["series_id"]
+    dates, values = _fred_observations(sid)
     if len(values) < 24:
         raise RuntimeError(f"{sid} history too short ({len(values)} rows)")
 
@@ -622,6 +652,16 @@ def build_item(ind: dict[str, Any], dates: list[pd.Timestamp], values: list[floa
     change_txt, is_zero = fmt_change(ind, diff)
     tone = tone_for(ind, diff, is_zero)
 
+    # 近 3 个月方向（供信号引擎与前端“方向”标签使用）
+    target3 = latest_date - pd.DateOffset(months=3)
+    older3 = s[s.index <= target3]
+    prior3_val = float(older3.iloc[-1]) if len(older3) else float(s.iloc[0])
+    diff3 = latest_val - prior3_val
+    ch3_txt, ch3_zero = fmt_change(ind, diff3)
+    tone3 = tone_for(ind, diff3, ch3_zero)
+    dir3 = "flat" if ch3_zero else ("up" if diff3 > 0 else "down")
+    pct3 = round((latest_val / prior3_val - 1.0) * 100.0, 2) if abs(prior3_val) > 1e-9 else None
+
     # 近 12 个月用于迷你图 / 弹窗放大图
     monthly = resample_month_end(s).tail(12)
     series_labels = [f"{d.year}-{d.month:02d}" for d in monthly.index]
@@ -666,6 +706,13 @@ def build_item(ind: dict[str, Any], dates: list[pd.Timestamp], values: list[floa
         "unit": ind["unit"],
         "asOf": as_of,
         "rawValue": round(latest_val, 4),
+        "trend3m": {
+            "direction": dir3,
+            "change": ch3_txt,
+            "changePct": pct3,
+            "tone": tone3,
+            "lookbackMonths": 3,
+        },
     }
 
 
@@ -782,6 +829,28 @@ def load_previous(out_dir: Path) -> dict[str, dict[str, Any]]:
     return out
 
 
+def build_inputs(extra_series: dict[str, Any], long_ref: dict[str, Any],
+                 shiller_cache: dict[str, Any], meta: dict[str, Any]) -> dict[str, Any]:
+    """组装信号引擎输入快照 inputs.json。"""
+    cape_payload: dict[str, Any] = {"dates": [], "values": []}
+    try:
+        if "df" not in shiller_cache:
+            shiller_cache["df"] = load_shiller()
+        df = shiller_cache["df"][["date", "CAPE"]].dropna()
+        cape_payload = {
+            "dates": [d.strftime("%Y-%m") for d in df["date"]],
+            "values": [round(float(v), 2) for v in df["CAPE"]],
+        }
+    except Exception as exc:  # noqa: BLE001
+        print(f"[warn] Shiller CAPE 历史读取失败，inputs.json 中估值分位将缺失：{exc}", file=sys.stderr)
+    return {
+        "meta": meta,
+        "series": extra_series,
+        "shiller": {"CAPE": cape_payload},
+        "long_ref": long_ref,
+    }
+
+
 def run_live(out_dir: Path) -> int:
     previous = load_previous(out_dir)
     items: dict[str, dict[str, Any]] = {}
@@ -836,16 +905,94 @@ def run_live(out_dir: Path) -> int:
     now = datetime.now(CST)
     meta = {
         "mode": "live",
-        "version": "1.0.0",
+        "version": "4.0.0",
         "updatedLabel": now.strftime("%Y-%m-%d %H:%M"),
         "generatedAt": now.isoformat(timespec="seconds"),
         "asOf": max(it.get("asOf", "") for it in items.values()),
-        "disclaimer": "本站仅聚合公开官方统计数据与历史分位计算，不构成任何投资建议。",
+        "disclaimer": "本站仅聚合公开官方统计数据、历史分位计算与规则化模型信号，不构成任何投资建议。",
         "failed": sorted(errors.keys()),
     }
+
+    # ---------- 扩展 FRED 序列：供信号引擎（inputs.json） ----------
+    prev_inputs: dict[str, Any] = {}
+    prev_inputs_path = out_dir / "inputs.json"
+    if prev_inputs_path.exists():
+        try:
+            prev_inputs = json.loads(prev_inputs_path.read_text(encoding="utf-8"))
+        except Exception:  # noqa: BLE001
+            prev_inputs = {}
+    prev_series = prev_inputs.get("series", {})
+    extra_series: dict[str, Any] = {}
+    extra_failed: dict[str, str] = {}
+    long_ref: dict[str, Any] = dict(prev_inputs.get("long_ref", {}))
+    for sid, freq, years in EXTRA_SERIES:
+        try:
+            raw_dates, raw_values = fetch_fred_series(sid)
+            s = pd.Series(raw_values, index=pd.to_datetime(raw_dates)).sort_index().dropna()
+            s = s[~s.index.duplicated(keep="last")]
+            if len(s) < 24:
+                raise RuntimeError(f"history too short ({len(s)} rows)")
+            if sid == "BAA10Y":
+                # 长期参照：BAA-10Y 利差近 30 年分位（HY OAS 官方序列仅约 3 年，不能用来算长期分位）
+                latest_baa = float(s.iloc[-1])
+                cut = s.index[-1] - pd.DateOffset(years=30)
+                win = s[s.index >= cut]
+                pct_baa = int(round(float((win <= latest_baa).mean()) * 100))
+                label_baa = "偏低" if pct_baa < 30 else ("正常" if pct_baa < 70 else "偏高")
+                long_ref["BAA10Y"] = {
+                    "percentile": pct_baa, "windowYears": 30, "current": round(latest_baa, 3),
+                    "label": label_baa, "asOf": s.index[-1].strftime("%Y-%m-%d"),
+                    "basis": "Moody's BAA 企业债利差（BAA10Y）近 30 年分位",
+                }
+            cutoff = s.index[-1] - pd.DateOffset(years=years)
+            s = s[s.index >= cutoff]
+            extra_series[sid] = {
+                "freq": freq,
+                "dates": [d.strftime("%Y-%m-%d") for d in s.index],
+                "values": [round(float(v), 4) for v in s.values],
+            }
+            print(f"[extra] {sid:<14} rows={len(s):<5} last={s.index[-1].date()} val={float(s.iloc[-1]):.4f}")
+        except Exception as exc:  # noqa: BLE001
+            extra_failed[sid] = f"{type(exc).__name__}: {exc}"
+            if sid in prev_series:
+                extra_series[sid] = prev_series[sid]
+                print(f"[warn] 扩展序列 {sid} 抓取失败，沿用旧值：{exc}", file=sys.stderr)
+            else:
+                print(f"[warn] 扩展序列 {sid} 抓取失败且无历史值：{exc}", file=sys.stderr)
+        time.sleep(0.4 if has_fred_key else 8.0)
+
+    # HY OAS 卡片改用“长期参照（BAA 利差分位）+ 3 个月变化”，去掉“近 3 年 96% 分位”的误导表达
+    if "hyoas" in items and "BAA10Y" in long_ref:
+        baa = long_ref["BAA10Y"]
+        hy = items["hyoas"]
+        hy["longRef"] = {
+            "label": baa["label"], "percentile": baa["percentile"], "windowYears": baa["windowYears"],
+            "basis": baa["basis"], "current": baa["current"],
+        }
+        hy["detail"] = (
+            f"高收益债期权调整利差（HY OAS）是信用市场的“金丝雀”，往往领先股市见顶。"
+            f"FRED 官方高收益序列仅约 3 年历史，分位参考意义有限，因此长期参照改用 Moody's BAA 企业债利差近 30 年分位："
+            f"当前 BAA 利差 {baa['current']:.2f}%，处于 {baa['percentile']}% 分位（{baa['label']}）；"
+            f"同时重点观察 HY OAS 本身近 3 个月的方向（当前 3 个月变化 {hy['trend3m']['change']}）。"
+        )
+
+    # 保存 inputs.json（供 signals.py 纯函数打分）
+    inputs_payload = build_inputs(extra_series, long_ref, shiller_cache, {
+        "mode": "live",
+        "updatedLabel": meta["updatedLabel"],
+        "generatedAt": meta["generatedAt"],
+        "asOf": meta["asOf"],
+        "failed": sorted(extra_failed.keys()),
+    })
+    # Shiller CAPE 历史读取失败时沿用上一次 inputs.json 中的数据
+    if not inputs_payload["shiller"]["CAPE"]["values"] and prev_inputs.get("shiller"):
+        inputs_payload["shiller"] = prev_inputs["shiller"]
+    atomic_write(prev_inputs_path, json.dumps(inputs_payload, ensure_ascii=False, separators=(",", ":")) + "\n")
+
     macro = build_macro(items, meta)
     write_outputs(out_dir, macro, with_bootstrap=False)
     print(f"[done] 已写入 {out_dir / 'macro.json'}（更新于 {meta['updatedLabel']}，失败沿用 {len(errors)} 项）")
+    print(f"[done] 已写入 {prev_inputs_path}（扩展序列 {len(extra_series)}/{len(EXTRA_SERIES)}，失败 {len(extra_failed)} 项）")
     return 0
 
 
