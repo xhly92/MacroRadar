@@ -43,30 +43,16 @@ jobs:
       - name: Install dependencies
         run: pip install -r etl/requirements.txt
 
-      # 有 Secret 时走官方 API（稳定）；没有时退回 FRED 公开 CSV 端点（已内置控频与快速失败）
-      - name: Fetch official data (FRED + Shiller)
-        env:
-          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
-        run: python -u etl/fetch_macro.py
-
-      # SEC EDGAR 13F-HR：抓取 17 家重点机构最近两期持仓并对比（单家失败沿用上次 13f.json）
-      # 标普 / 11 个行业 ETF / 等权 RSP 日线：趋势、板块广度、等权vs市值加权
+      # 标普 / 11 个行业 ETF / 等权 RSP 日线（Yahoo Finance，20 年）：行业广度、等权相对强弱、200 日均线偏离
       - name: Fetch ETF prices (Yahoo Finance)
         run: python -u etl/fetch_prices.py
 
-      # 纯函数打分引擎：子信号 → 支柱 → 战术分 → 五档结论（含每周五防抖与快速熔断）
-      # 同时改写 daily_brief.txt（结论在前）、weekly_report.txt 与 site/feed.xml
-      - name: Compute decision signal (weekly confirmed)
-        run: python -u etl/signals.py
-
-      # 规则回测（1990 年至今，月度）：每周六 UTC（北京时间周六 08:00 批）或手动触发时运行
-      - name: Rule backtest (weekly)
-        run: |
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$(date -u +%u)" = "6" ] || [ ! -f site/data/backtest.json ]; then
-            python -u etl/backtest.py
-          else
-            echo "skip backtest (runs Saturdays UTC / workflow_dispatch)"
-          fi
+      # 客观水位面板：20 张指标卡 + 4 项水位概览 + 历史分位；同时生成客观底稿 / 短文 / RSS
+      # 不输出买卖建议、仓位建议、回测或“降低回撤”承诺
+      - name: Build objective macro panel
+        env:
+          FRED_API_KEY: ${{ secrets.FRED_API_KEY }}
+        run: python -u etl/build_panel.py
 
       # SEC EDGAR 13F-HR：抓取 17 家重点机构最近两期持仓并对比（单家失败沿用上次 13f.json）
       - name: Fetch SEC EDGAR 13F holdings
@@ -78,50 +64,48 @@ jobs:
         run: |
           python - <<'PY'
           import json
-          d = json.load(open('site/data/macro.json', encoding='utf-8'))
-          assert d['meta']['mode'] == 'live', d['meta']
-          n = sum(len(s['items']) for s in d['sections'])
-          assert n == 12, f'expected 12 indicators, got {n}'
-          print('macro.json OK:', d['meta']['updatedLabel'], 'failed:', d['meta'].get('failed'))
+          p = json.load(open('site/data/panel.json', encoding='utf-8'))
+          assert p['meta']['mode'] == 'live', p['meta']
+          assert len(p['groups']) == 5, len(p['groups'])
+          assert len(p['cards']) == 20, len(p['cards'])
+          assert len(p['overview']) == 4, p['overview']
+          for g in p['groups']:
+              assert len(g['cards']) == 4, g
+          for cid, c in p['cards'].items():
+              for k in ('name', 'enName', 'value', 'percentile', 'zone', 'tone', 'spark', 'hist', 'recent', 'definition', 'statsNote', 'sourceUrl'):
+                  assert k in c, (cid, k)
+              assert c['tone'] in ('red', 'amber', 'green', 'slate'), c['tone']
+              assert len(c['spark']) >= 12 and len(c['hist']['values']) >= 12, cid
+          assert not any(k in json.dumps(p, ensure_ascii=False) for k in ('战术分', '建议仓位', '降低回撤', '回测')), 'strategy wording leaked into panel'
+          print('panel.json OK:', p['meta']['updatedLabel'], 'cards', len(p['cards']), 'overview', [(o['label'], o['percentile']) for o in p['overview']])
+
+          pr = json.load(open('site/data/prices.json', encoding='utf-8'))
+          assert pr['spy']['close'] > 0 and pr['breadth']['total'] == 11, pr.get('meta')
+          assert len(pr['spy']['pctVsSma200History']['values']) >= 100
+          assert len(pr['breadth']['history']['values']) >= 50
+          print('prices.json OK:', pr['meta']['updatedLabel'], 'breadth', pr['breadth']['count'], '/', pr['breadth']['total'])
+
           f = json.load(open('site/data/13f.json', encoding='utf-8'))
           assert f['meta']['mode'] == 'live', f['meta']
           assert len(f['institutions']) >= 12, len(f['institutions'])
           print('13f.json OK:', f['meta']['updatedLabel'], 'institutions:', len(f['institutions']), 'failed:', f['meta'].get('failed'))
 
-          p = json.load(open('site/data/prices.json', encoding='utf-8'))
-          assert p['spy']['close'] > 0 and p['breadth']['total'] == 11, p.get('meta')
-          print('prices.json OK:', p['meta']['updatedLabel'], 'breadth', p['breadth']['count'], '/', p['breadth']['total'])
-
-          inp = json.load(open('site/data/inputs.json', encoding='utf-8'))
-          assert len(inp['series']) >= 12, len(inp['series'])
-          assert len(inp['shiller']['CAPE']['values']) > 1000
-          print('inputs.json OK: series', len(inp['series']), 'failed:', inp['meta'].get('failed'))
-
-          s = json.load(open('site/data/signal.json', encoding='utf-8'))
-          assert s['regime']['label'] in ('积极', '偏多', '中性', '偏防守', '防守'), s['regime']
-          assert 0 <= s['score'] <= 100 and len(s['pillars']) == 4
-          assert len(s['subSignals']) == 13, len(s['subSignals'])
-          assert len(s['evidence']) >= 20, len(s['evidence'])
-          assert s['narrative']['bearish'] and s['narrative']['bullish'] and s['narrative']['conclusion']
-          assert all(a.get('short') and a.get('body') for a in s['investorAdvice'])
-          print('signal.json OK:', s['meta']['updatedLabel'], s['regime']['label'], s['score'], 'confirmedWeek', s['meta'].get('confirmedWeek'))
-
+          brief = open('site/data/daily_brief.txt', encoding='utf-8').read()
           post = open('site/data/social_post.txt', encoding='utf-8').read()
-          assert '利空' in post and '结论' in post and len(post) > 120
-          print('social_post.txt OK:', len(post), 'chars')
-
-          b = json.load(open('site/data/backtest.json', encoding='utf-8'))
-          assert len(b['buckets']) == 5 and len(b['curve']['strategy']) > 300
-          print('backtest.json OK:', b['meta']['period'], 'strategy CAGR', b['strategy']['metrics']['cagrPct'])
+          feed = open('site/feed.xml', encoding='utf-8').read()
+          assert '全局客观水位概览' in brief and '不构成任何买卖建议' in brief
+          assert '四个客观水位' in post and len(post) > 120
+          assert '<rss' in feed and '美股宏观水位' in feed
+          print('text outputs OK: brief', len(brief), 'post', len(post), 'feed', len(feed))
           PY
 
       - name: Commit updated data
         run: |
           git config user.name "macroRadar-bot"
           git config user.email "actions@users.noreply.github.com"
-          git add site/data/macro.json site/data/daily_brief.txt site/data/13f.json \
-            site/data/prices.json site/data/inputs.json site/data/signal.json site/data/backtest.json \
-            site/feed.xml site/data/weekly_report.txt site/data/social_post.txt etl/signal_state.json etl/data/cusip_ticker_map.json
+          git add site/data/panel.json site/data/daily_brief.txt site/data/weekly_report.txt \
+            site/data/social_post.txt site/feed.xml site/data/13f.json site/data/prices.json \
+            etl/data/cusip_ticker_map.json
           if git diff --cached --quiet; then
             echo "No data changes to commit."
           else

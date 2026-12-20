@@ -4,11 +4,10 @@ import path from 'node:path';
 
 const URL = process.env.CHECK_URL || 'http://127.0.0.1:8765/index.html';
 const CDP = process.env.CDP_PORT || '9333';
-const OUT = path.resolve('D:/Project/MacroRadar/.preview');
+const OUT = path.resolve('.preview');
 fs.mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-
 const targets = await (await fetch(`http://127.0.0.1:${CDP}/json`)).json();
 const page = targets.find((t) => t.type === 'page');
 if (!page) { console.error('no page target', targets); process.exit(1); }
@@ -19,10 +18,7 @@ const pending = new Map();
 const exceptions = [];
 const consoleErrors = [];
 
-await new Promise((resolve, reject) => {
-  ws.onopen = resolve;
-  ws.onerror = reject;
-});
+await new Promise((resolve, reject) => { ws.onopen = resolve; ws.onerror = reject; });
 ws.onmessage = (ev) => {
   const msg = JSON.parse(ev.data);
   if (msg.id && pending.has(msg.id)) {
@@ -54,63 +50,68 @@ const shot = async (name) => {
 
 await send('Page.enable');
 await send('Runtime.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 900, deviceScaleFactor: 1, mobile: false });
-await send('Page.navigate', { url: URL });
-await sleep(2500);
+await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
+await send('Page.navigate', { url: URL + '?t=' + Date.now() });
+await sleep(2400);
 
 const result = {};
 result.title = await evaluate('document.title');
-result.mode = await evaluate('document.getElementById("mode-badge").textContent');
-result.cardCount = await evaluate('document.querySelectorAll("#macro-sections-container article").length');
-result.pillarCount = await evaluate('document.querySelectorAll("#decision-pillars [data-pillar-jump]").length');
-result.regimeText = await evaluate('document.getElementById("decision-card").innerText.slice(0, 80)');
-result.triggerCount = await evaluate('document.querySelectorAll("#decision-triggers .rounded-xl").length');
-result.historyText = await evaluate('document.getElementById("decision-history").innerText.slice(0, 80)');
-result.narrativeHas3 = await evaluate('(function(){var t=document.getElementById("decision-card").innerText;return t.indexOf("利空")>=0 && t.indexOf("利多")>=0 && t.indexOf("结论")>=0 && t.indexOf("估值规则")>=0;})()');
-result.adviceShortCards = await evaluate('document.querySelectorAll("#decision-advice [data-advice-idx]").length');
+result.cards = await evaluate('document.querySelectorAll(".panel-card").length');
+result.groups = await evaluate('document.querySelectorAll(".panel-group").length');
+result.pills = await evaluate('document.querySelectorAll("#filter-pills .panel-pill").length');
+result.overview = await evaluate('document.getElementById("overview-items").innerText.replace(/\\n/g, " | ")');
+result.detailTitle = await evaluate('document.getElementById("detail-title").innerText');
+result.detailValue = await evaluate('document.querySelector(".detail-value").innerText');
+result.chartSvg = await evaluate('!!document.querySelector(".detail-chart svg")');
 result.followChannels = await evaluate('document.querySelectorAll("#follow-zone a[href]").length');
 result.watermark = await evaluate('document.getElementById("watermark-input").value');
-result.banner = await evaluate('document.getElementById("mode-banner-text").textContent.trim().slice(0, 40)');
 result.overflowX = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 2');
 await shot('01-light.png');
 
-// dark mode
-await evaluate('document.getElementById("theme-toggle").click()');
-await sleep(400);
+// 深色（若当前不是深色则点击切换）
+if (!(await evaluate('document.documentElement.classList.contains("dark")'))) {
+  await evaluate('document.getElementById("theme-toggle").click()');
+  await sleep(300);
+}
 result.darkApplied = await evaluate('document.documentElement.classList.contains("dark")');
 await shot('02-dark.png');
-await evaluate('document.getElementById("theme-toggle").click()');
-await sleep(250);
 
-// detail modal
-await evaluate('document.querySelector(\'[data-item-id="pce"]\').click()');
+// 点击卡片 → 详情联动 + 区间切换
+await evaluate('document.querySelector(\'[data-card-id="dgs10"]\').click()');
 await sleep(350);
-result.modalTitle = await evaluate('document.getElementById("modal-title").textContent');
-result.modalVisible = await evaluate('!document.getElementById("detail-modal").classList.contains("hidden")');
-result.modalBriefLines = await evaluate('document.getElementById("modal-brief-text").textContent.split("\\n").length');
-await shot('03-detail-modal.png');
-await evaluate('document.querySelector(\'[data-close-modal="detail"]\').click()');
+result.cardClickTitle = await evaluate('document.getElementById("detail-title").innerText');
+result.cardClickValue = await evaluate('document.querySelector(".detail-value").innerText');
+result.activeCard = await evaluate('document.querySelector(".panel-card.is-active").getAttribute("data-card-id")');
+await evaluate('document.querySelector(\'[data-range="1y"]\').click()');
 await sleep(200);
+result.rangeTitle = await evaluate('document.querySelector(".detail-chart-title").innerText');
+await shot('03-detail-dgs10.png');
 
-// advice modal (compact cards → modal)
-await evaluate('document.querySelector(\'#decision-advice [data-advice-idx="0"]\').click()');
-await sleep(300);
-result.adviceModalVisible = await evaluate('!document.getElementById("advice-modal").classList.contains("hidden")');
-result.adviceModalTitle = await evaluate('document.getElementById("advice-modal-title").textContent');
-result.adviceModalPoints = await evaluate('document.querySelectorAll("#advice-modal-points li").length');
-await shot('03b-advice-modal.png');
-await evaluate('document.querySelector(\'[data-close-modal="advice"]\').click()');
+// 分类筛选 + 搜索
+await evaluate('document.querySelector(\'[data-group="sentiment"]\').click()');
+await sleep(250);
+result.sentimentCards = await evaluate('Array.from(document.querySelectorAll(".panel-card")).map(x => x.dataset.cardId).join(",")');
+await shot('04-sentiment.png');
+await evaluate('document.querySelector(\'[data-group="all"]\').click()');
+await evaluate('(function(){var i=document.getElementById("panel-search");i.value="cape";i.dispatchEvent(new Event("input",{bubbles:true}));})()');
+await sleep(200);
+result.searchCape = await evaluate('document.querySelectorAll(".panel-card").length');
+await evaluate('(function(){var i=document.getElementById("panel-search");i.value="";i.dispatchEvent(new Event("input",{bubbles:true}));})()');
 await sleep(150);
 
-// export modal
+// 导出图卡
+await evaluate('document.querySelector(\'[data-card-id="cape"]\').click()');
+await sleep(200);
 await evaluate('document.getElementById("open-export-btn").click()');
-await sleep(350);
-result.exportTiles = await evaluate('document.querySelectorAll("#export-metrics-grid > div").length');
-await shot('04-export-16x9.png');
+await sleep(450);
+result.exportName = await evaluate('document.getElementById("export-name").innerText');
+result.exportValue = await evaluate('document.getElementById("export-value").innerText');
+result.exportChart = await evaluate('!!document.querySelector("#export-chart svg")');
+result.hasExportLib = await evaluate('!!(window.modernScreenshot && window.modernScreenshot.domToPng)');
+await shot('05-export-16x9.png');
 await evaluate('document.querySelector(\'[data-ratio="3:4"]\').click()');
 await sleep(300);
-await shot('05-export-3x4.png');
-result.hasExportLib = await evaluate('!!(window.modernScreenshot && window.modernScreenshot.domToPng)');
+await shot('06-export-3x4.png');
 result.pngTest = await evaluate(`(async () => {
   try {
     const dataUrl = await window.modernScreenshot.domToPng(document.getElementById('export-card-canvas'), { scale: 1 });
@@ -120,40 +121,40 @@ result.pngTest = await evaluate(`(async () => {
 await evaluate('document.querySelector(\'[data-close-modal="export"]\').click()');
 await sleep(200);
 
-// 13F tab
-await evaluate('document.querySelector(\'[data-tab="13f"]\').click()');
-await sleep(350);
-result.instButtons = await evaluate('document.querySelectorAll("#inst-tabs [data-inst]").length');
-result.instCards = await evaluate('document.querySelectorAll("#inst-content-container .rounded-2xl").length');
-await shot('06-13f.png');
+// 数据说明 / 关于 / 13F / AI
+await evaluate('document.getElementById("tab-btn-method").click()');
+await sleep(450);
+result.notesRows = await evaluate('document.querySelectorAll("#method-content table tbody tr").length');
+result.notesSources = await evaluate('document.querySelectorAll("#method-content .panel-source-item").length');
+await shot('07-notes.png');
 
-// AI chain tab
-await evaluate('document.querySelector(\'[data-tab="ai"]\').click()');
+await evaluate('document.getElementById("tab-btn-about").click()');
+await sleep(350);
+result.aboutHasWho = await evaluate('document.getElementById("about-content").innerText.indexOf("为什么做这个站") >= 0');
+result.aboutChannels = await evaluate('document.querySelectorAll("#about-content a[href]").length');
+await shot('08-about.png');
+
+await evaluate('document.getElementById("tab-btn-13f").click()');
+await sleep(450);
+result.instButtons = await evaluate('document.querySelectorAll("#inst-tabs [data-inst]").length');
+await shot('09-13f.png');
+
+await evaluate('document.getElementById("tab-btn-ai").click()');
 await sleep(350);
 result.aiNodes = await evaluate('document.querySelectorAll("#ai-nodes-container [data-ai-node]").length');
-await shot('07-ai.png');
-
-// Method / backtest tab
-await evaluate('document.querySelector(\'[data-tab="method"]\').click()');
-await sleep(400);
-result.methodTables = await evaluate('document.querySelectorAll("#method-content table").length');
-result.methodCurve = await evaluate('!!document.querySelector("#method-content svg polyline")');
-result.methodSellingPoint = await evaluate('document.getElementById("method-content").innerText.indexOf("用一点收益换大幅降低回撤") >= 0');
-await shot('09-method.png');
-
-// About tab
-await evaluate('document.querySelector(\'[data-tab="about"]\').click()');
-await sleep(350);
-result.aboutHasWho = await evaluate('document.getElementById("about-content").innerText.indexOf("我是谁") >= 0');
-result.aboutChannels = await evaluate('document.querySelectorAll("#about-content a[href]").length');
-await shot('10-about.png');
+await shot('10-ai.png');
 
 // 移动端
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
-await evaluate('window.scrollTo(0,0); document.querySelector(\'[data-tab="macro"]\').click();');
-await sleep(500);
+await evaluate('document.getElementById("tab-btn-macro").click(); window.scrollTo(0,0);');
+await sleep(450);
 result.mobileOverflowX = await evaluate('document.documentElement.scrollWidth > document.documentElement.clientWidth + 2');
-await shot('08-mobile.png');
+await shot('11-mobile.png');
+await evaluate('document.querySelector(\'[data-card-id="vix"]\').click()');
+await sleep(350);
+result.mobileDrawerOpen = await evaluate('document.getElementById("detail-panel").classList.contains("is-open")');
+await shot('12-mobile-detail.png');
+await evaluate('document.querySelector("[data-detail-close]").click()');
 
 result.exceptions = exceptions;
 result.consoleErrors = consoleErrors;

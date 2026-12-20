@@ -51,7 +51,7 @@ def atomic_write(path: Path, text: str) -> None:
     os.replace(tmp, path)
 
 
-def fetch_yahoo(symbol: str, range_: str = "3y") -> pd.Series:
+def fetch_yahoo(symbol: str, range_: str = "20y") -> pd.Series:
     """返回按交易日升序的收盘价 Series（索引为 date）。"""
     errors: list[str] = []
     for host in YAHOO_HOSTS:
@@ -98,7 +98,6 @@ def fetch_stooq(symbol: str) -> pd.Series:
     s = pd.Series(pd.to_numeric(df["Close"], errors="coerce").values,
                   index=pd.to_datetime(df["Date"], errors="coerce"), name=symbol).dropna()
     s = s[~s.index.duplicated(keep="last")].sort_index()
-    s = s[s.index >= s.index[-1] - pd.DateOffset(years=3)]
     return s
 
 
@@ -110,6 +109,20 @@ def monthly_last(s: pd.Series, n: int = 12) -> tuple[list[str], list[float]]:
     m = m.tail(n)
     labels = [d.strftime("%Y-%m") for d in m.index]
     return labels, [round(float(v), 4) for v in m.values]
+
+
+def monthly_history(s: pd.Series, years: int = 20, digits: int = 4) -> dict[str, list]:
+    """月末采样，保留最近 years 年，用于面板的长期走势与历史分位。"""
+    try:
+        m = s.resample("ME").last().dropna()
+    except ValueError:
+        m = s.resample("M").last().dropna()
+    if len(m):
+        m = m[m.index >= m.index[-1] - pd.DateOffset(years=years)]
+    return {
+        "labels": [d.strftime("%Y-%m") for d in m.index],
+        "values": [round(float(v), digits) for v in m.values],
+    }
 
 
 def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
@@ -124,6 +137,8 @@ def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
     spy_pct = (spy_close / spy_sma200 - 1.0) * 100.0
     spy_slope = (spy_sma200 / spy_sma_prev - 1.0) * 100.0
     s_labels, s_vals = monthly_last(spy, 12)
+    spy_dev = (spy / spy.rolling(200).mean() - 1.0) * 100.0
+    spy_dev_hist = monthly_history(spy_dev.dropna(), 20, 2)
 
     # ---- 11 个行业 ETF：当前广度 + 近 12 个月月末广度 ----
     # 以 SPY 交易日为基准对齐各行业（最多前向填充 2 个交易日）
@@ -151,23 +166,20 @@ def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
             "ret3mPct": round(ret3m, 2),
         })
 
-    # 历史广度：近 12 个月月末，统计各行业 ETF 当日收盘是否在自身 200 日均线上方
-    month_ends = spy.resample("ME").last().dropna().index[-12:]
-    breadth_labels: list[str] = []
-    breadth_series: list[int] = []
-    for d in month_ends:
-        cnt = 0
-        tot = 0
-        for ticker in aligned:
-            px = aligned[ticker].loc[:d].dropna()
-            if len(px) < 200:
-                continue
-            ma = px.rolling(200).mean().iloc[-1]
-            tot += 1
-            if float(px.iloc[-1]) > float(ma):
-                cnt += 1
-        breadth_labels.append(d.strftime("%Y-%m"))
-        breadth_series.append(cnt)
+    # 历史广度：20 年月末，统计各行业 ETF 当日收盘是否在自身 200 日均线上方。
+    # 只保留全部 11 个行业都有 200 日均线的月份（XLC 2018 年上市，历史相应从 2019 年起）。
+    if aligned:
+        px_frame = pd.DataFrame(aligned).reindex(spy.index)
+        ma_frame = px_frame.rolling(200, min_periods=200).mean()
+        above = px_frame > ma_frame
+        all_ma = ma_frame.notna().all(axis=1)
+        cnt_series = above.sum(axis=1).where(all_ma).dropna()
+        breadth_hist = monthly_history(cnt_series, 20, 0)
+        breadth_hist = {"labels": breadth_hist["labels"], "values": [int(v) for v in breadth_hist["values"]]}
+    else:
+        breadth_hist = {"labels": [], "values": []}
+    breadth_labels = breadth_hist["labels"][-12:]
+    breadth_series = breadth_hist["values"][-12:]
 
     # ---- 等权 vs 市值加权（RSP / SPY 近 3 个月相对表现） ----
     rsp = rsp.reindex(spy.index, method="ffill", limit=2)
@@ -184,6 +196,8 @@ def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
         ratio_m = ratio.resample("M").last().dropna().tail(12)
     base = float(ratio_m.iloc[0]) if len(ratio_m) else 1.0
     ratio_series = [round(float(v / base * 100.0), 2) for v in ratio_m.values]
+    rel3m = (ratio / ratio.shift(63) - 1.0) * 100.0
+    eq_hist = monthly_history(rel3m.dropna(), 20, 2)
 
     return {
         "meta": {
@@ -199,6 +213,7 @@ def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
             "smaSlope20dPct": round(spy_slope, 2),
             "series": s_vals,
             "labels": s_labels,
+            "pctVsSma200History": spy_dev_hist,
         },
         "breadth": {
             "count": sum(1 for s in sectors if s["above"]),
@@ -206,6 +221,7 @@ def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
             "sectors": sectors,
             "series": breadth_series,
             "labels": breadth_labels,
+            "history": breadth_hist,
         },
         "equalWeight": {
             "rspRet3mPct": round(rsp_ret3m, 2),
@@ -213,6 +229,7 @@ def build_prices(series: dict[str, pd.Series]) -> dict[str, Any]:
             "rel3mPp": round(rsp_ret3m - spy_ret3m, 2),
             "series": ratio_series,
             "labels": r_labels,
+            "rel3mHistory": eq_hist,
         },
     }
 

@@ -1,155 +1,105 @@
 <!DOCTYPE html>
-<html lang="zh-CN" class="scroll-smooth">
+<html lang="zh-CN" class="dark">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>美股决策雷达 MacroRadar · 用一点收益换大幅降低回撤</title>
-  <meta name="description" content="先给结论再给证据：一个档位 + 战术分 + 利空/利多/结论三句话；规则公开。1990 年以来回测：用约 0.2pp 年化换约 15pp 最大回撤改善（−36% vs −51%）。数据来自 FRED、Shiller 与 Yahoo Finance。">
+  <title>MacroRadar · 美股宏观与市场水位面板</title>
+  <meta name="description" content="把散落在 FRED、Robert Shiller、CNN Business 与 Yahoo Finance 的公开指标整理到同一屏：每个读数自带历史分位与区间标尺。只展示信息，不替你做决策。">
+  <meta name="theme-color" content="#070d16">
   <script async src="https://cdn.jsdelivr.net/npm/@tencent-ai/workbuddy-analytics@latest/lib/analytics.global.js"></script>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230f172a'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%23fff' stroke-width='1.6' opacity='.4'/%3E%3Ccircle cx='12' cy='12' r='3.6' fill='none' stroke='%23fff' stroke-width='1.6' opacity='.7'/%3E%3Cpath d='M12 12l4.4-4.4' stroke='%23fff' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='%23fff'/%3E%3C/svg%3E">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%230b1322'/%3E%3Ccircle cx='12' cy='12' r='7' fill='none' stroke='%2338bdf8' stroke-width='1.6' opacity='.45'/%3E%3Ccircle cx='12' cy='12' r='3.6' fill='none' stroke='%2338bdf8' stroke-width='1.6' opacity='.8'/%3E%3Cpath d='M12 12l4.4-4.4' stroke='%2338bdf8' stroke-width='1.8' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='12' r='1.3' fill='%2338bdf8'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="assets/tailwind.css">
   <link rel="stylesheet" href="assets/custom.css">
 </head>
-<body class="bg-surface-light text-slate-900 dark:bg-surface-dark dark:text-slate-100 antialiased transition-colors duration-200 min-h-screen flex flex-col">
+<body class="panel-body antialiased min-h-screen flex flex-col">
 
-  <!-- 顶部数据模式提示条（由 JS 根据数据源状态填充） -->
-  <div id="mode-banner" class="bg-slate-900 text-slate-50 dark:bg-indigo-950 dark:text-indigo-50 text-xs sm:text-[13px] font-medium py-2 px-4 text-center border-b border-slate-800 dark:border-indigo-900/60">
-    <span class="inline-flex items-center gap-1.5">
-      <span id="mode-banner-dot" class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span>
-      <span id="mode-banner-text">正在加载数据…</span>
-    </span>
-  </div>
+  <!-- ==================== 顶部导航 ==================== -->
+  <header class="panel-header">
+    <div class="panel-header-inner">
+      <!-- 品牌 -->
+      <a href="#macro" class="panel-brand" data-tab="macro" aria-label="MacroRadar 宏观水位">
+        <span class="panel-logo">
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9" opacity="0.35"></circle>
+            <circle cx="12" cy="12" r="5" opacity="0.65"></circle>
+            <path d="M12 12L18 6"></path>
+            <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
+          </svg>
+        </span>
+        <span class="min-w-0">
+          <span class="panel-brand-title">MacroRadar <span class="thin">美股宏观与市场水位面板</span></span>
+          <span class="panel-brand-sub">一手数据源分类聚合 · 历史分位标尺 · 决策留给你</span>
+        </span>
+      </a>
 
-  <!-- 顶部导航栏 -->
-  <header class="sticky top-0 z-40 bg-white/85 dark:bg-[#0B0F17]/85 backdrop-blur-md border-b border-slate-200/80 dark:border-slate-800/80">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-      <div class="flex flex-wrap items-center justify-between gap-3 py-3">
-        <!-- 左侧：Logo + 标题 + 徽章 -->
-        <div class="flex items-center gap-2.5">
-          <div class="w-8 h-8 rounded-lg bg-slate-900 dark:bg-indigo-600 flex items-center justify-center shadow-sm shrink-0">
-            <svg class="w-4.5 h-4.5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="9" opacity="0.35"></circle>
-              <circle cx="12" cy="12" r="5" opacity="0.65"></circle>
-              <path d="M12 12L18 6"></path>
-              <circle cx="12" cy="12" r="1.5" fill="currentColor"></circle>
-            </svg>
-          </div>
-          <div class="flex items-center gap-2">
-            <span class="font-semibold text-base tracking-tight text-slate-900 dark:text-white">宏观雷达 <span class="text-slate-400 dark:text-slate-500 font-normal">MacroRadar</span></span>
-            <span id="mode-badge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200/80 dark:bg-indigo-500/15 dark:text-indigo-300 dark:border-indigo-500/30">加载中</span>
-          </div>
-        </div>
+      <!-- 主导航 -->
+      <nav class="panel-nav" aria-label="主导航">
+        <button type="button" data-tab="macro" id="tab-btn-macro" class="panel-nav-btn is-active">宏观水位</button>
+        <button type="button" data-tab="13f" id="tab-btn-13f" class="panel-nav-btn">机构 13F</button>
+        <button type="button" data-tab="ai" id="tab-btn-ai" class="panel-nav-btn">AI 产业链图谱</button>
+        <button type="button" data-tab="method" id="tab-btn-method" class="panel-nav-btn">数据说明与来源</button>
+      </nav>
 
-        <!-- 中间：可切换 Tab -->
-        <nav class="order-3 lg:order-2 w-full lg:w-auto flex items-center gap-1 p-1 rounded-xl bg-slate-100/90 dark:bg-slate-800/70 border border-slate-200/70 dark:border-slate-700/60 overflow-x-auto">
-          <button data-tab="macro" id="tab-btn-macro" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all bg-white dark:bg-slate-900 text-slate-900 dark:text-white shadow-sm">
-            决策雷达 <span class="text-[10px] text-indigo-600 dark:text-indigo-400 ml-0.5 font-semibold">V4.0</span>
-          </button>
-          <button data-tab="13f" id="tab-btn-13f" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            13F 机构异动 <span class="text-[10px] opacity-70 ml-0.5">V2.0</span>
-          </button>
-          <button data-tab="ai" id="tab-btn-ai" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            AI 产业链图谱 <span class="text-[10px] opacity-70 ml-0.5">V3.0</span>
-          </button>
-          <button data-tab="method" id="tab-btn-method" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            方法论与回测 <span class="text-[10px] opacity-70 ml-0.5">规则公开</span>
-          </button>
-          <button data-tab="about" id="tab-btn-about" class="main-tab-btn flex-1 lg:flex-none whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white">
-            关于作者
-          </button>
-        </nav>
-
-        <!-- 右侧：深浅切换 + 导出主按钮 -->
-        <div class="order-2 lg:order-3 flex items-center gap-2">
-          <button id="theme-toggle" title="切换深浅模式" aria-label="切换深浅模式" class="p-2 rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800/80 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700 transition-colors">
-            <svg id="icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <circle cx="12" cy="12" r="4"></circle>
-              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32l1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
-            </svg>
-            <svg id="icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
-            </svg>
-          </button>
-          <button id="open-export-btn" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition-all active:scale-[0.98]">
-            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-            </svg>
-            <span>导出本周决策卡片</span>
-          </button>
-        </div>
+      <!-- 右侧工具 -->
+      <div class="panel-tools">
+        <span id="sync-pill" class="panel-sync-pill" title="页面展示的是最近一次成功同步的数据">
+          <span class="dot"></span><span id="sync-pill-text">数据同步中…</span>
+        </span>
+        <button type="button" id="refresh-btn" class="panel-icon-btn" title="重新加载最新数据" aria-label="重新加载最新数据">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
+        </button>
+        <label class="panel-search" for="panel-search" title="搜索指标名称或英文缩写">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
+          <input id="panel-search" type="search" autocomplete="off" placeholder="搜索指标…" aria-label="搜索指标">
+        </label>
+        <button type="button" data-tab="about" id="tab-btn-about" class="panel-about-btn">关于作者</button>
+        <button type="button" id="theme-toggle" class="panel-icon-btn" title="切换深浅色" aria-label="切换深浅色">
+          <svg class="w-4 h-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path></svg>
+          <svg class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path></svg>
+        </button>
+        <button type="button" id="open-export-btn" class="panel-icon-btn" title="导出当前指标分享图卡" aria-label="导出当前指标分享图卡">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 8 5-5 5 5"></path><path d="M5 15v4a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-4"></path></svg>
+        </button>
       </div>
     </div>
   </header>
 
-  <!-- 主内容区 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+  <main class="panel-main flex-1 w-full">
 
-    <!-- ==================== TAB 1: 决策雷达 V4.0（默认首页） ==================== -->
-    <section id="view-macro" class="space-y-5">
-      <!-- A. 结论卡（首屏 10 秒看完） -->
-      <div id="decision-card" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm">
-        <div class="text-sm text-slate-400">决策雷达加载中……</div>
-      </div>
-      <!-- B. 你是哪类投资者？（三栏） -->
-      <div id="decision-advice" class="grid grid-cols-1 lg:grid-cols-3 gap-4"></div>
-      <!-- C. 四大支柱仪表 -->
-      <div id="decision-pillars" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 sm:p-6 shadow-sm"></div>
-      <!-- D 本周变化 + E 触发条件 -->
-      <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
-        <div id="decision-changes" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"></div>
-        <div id="decision-triggers" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"></div>
-      </div>
-      <!-- F. 历史上类似情况 -->
-      <div id="decision-history" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm"></div>
-      <!-- 关注作者区（由 site-config.js 渲染） -->
-      <div id="follow-zone"></div>
-      <!-- G. 证据层（可折叠，按四大支柱重新分组） -->
-      <details id="evidence-details" open class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 shadow-sm overflow-hidden">
-        <summary class="cursor-pointer select-none px-5 py-4 flex flex-wrap items-center justify-between gap-3 hover:bg-slate-50/70 dark:hover:bg-slate-900/40 transition-colors">
-          <div>
-            <h2 class="text-base font-semibold text-slate-900 dark:text-white inline-flex items-center gap-2">
-              <span class="text-xs font-mono px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-500 dark:text-slate-400">G</span>
-              证据层 · 按四大支柱分组
-            </h2>
-            <p class="text-xs text-slate-500 dark:text-slate-400 mt-1">每张卡片含「方向」标签与「对档位的贡献 +1 / 0 / −1」；点击任意卡片看放大走势与核实底稿</p>
-          </div>
-          <span class="text-xs text-slate-400 dark:text-slate-500">展开 / 收起</span>
-        </summary>
-        <div class="px-5 pb-5 space-y-4 border-t border-slate-100 dark:border-slate-800/80 pt-4">
-          <div class="flex items-center gap-2 overflow-x-auto pb-1">
-            <span class="text-xs text-slate-400 dark:text-slate-500 mr-1 shrink-0">支柱筛选：</span>
-            <div id="evidence-pills" class="flex items-center gap-2"></div>
-          </div>
-          <div id="macro-sections-container" class="space-y-8">
-            <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">
-              证据数据加载中……
-            </div>
-          </div>
+    <!-- ==================== TAB 1: 宏观水位（默认首页） ==================== -->
+    <section id="view-macro" class="panel-view">
+      <!-- 第一层：全局客观水位概览 -->
+      <div class="panel-overview">
+        <div class="panel-overview-main">
+          <span class="panel-overview-title">全局客观水位概览</span>
+          <span class="panel-overview-muted">（无主观交易建议，决策权在用户）：</span>
+          <span id="overview-items" class="inline-flex flex-wrap items-baseline gap-x-4 gap-y-1"></span>
         </div>
-      </details>
-    </section>
+        <p class="panel-overview-note">
+          <svg class="w-3.5 h-3.5 shrink-0 mt-px" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 9v4"></path><path d="M12 17h.01"></path><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"></path></svg>
+          <span>本站仅聚合公开数据与历史分位计算，不构成任何买卖建议或投资预测，决策完全由您自主判断。</span>
+        </p>
+      </div>
 
-    <!-- ==================== TAB 4: 方法论与回测 V4.0 ==================== -->
-    <section id="view-method" class="hidden space-y-6">
-      <div id="method-content" class="space-y-6">
-        <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">
-          方法论与回测数据加载中……
+      <!-- 分类筛选药丸 -->
+      <div id="filter-pills" class="panel-pills" role="tablist" aria-label="指标分类"></div>
+
+      <!-- 第二层：卡片墙 + 第三层：详情面板 -->
+      <div class="panel-layout">
+        <div class="panel-left">
+          <div id="panel-groups" class="space-y-5">
+            <div class="panel-box p-8 text-center text-sm text-slate-500">数据加载中……</div>
+          </div>
+          <!-- 关注作者（低调，不抢首屏） -->
+          <div id="follow-zone"></div>
         </div>
+        <!-- 桌面端右侧固定详情 / 移动端抽屉 -->
+        <aside id="detail-panel" class="panel-right" aria-live="polite"></aside>
       </div>
     </section>
 
-    <!-- ==================== TAB 5: 关于作者 ==================== -->
-    <section id="view-about" class="hidden space-y-6">
-      <div id="about-content" class="space-y-6">
-        <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-8 text-center text-sm text-slate-400">
-          关于页加载中……
-        </div>
-      </div>
-    </section>
-
-    <!-- ==================== TAB 2: 13F 机构异动 V2.0 ==================== -->
-    <section id="view-13f" class="hidden space-y-6">
-      <!-- 顶部合规与滞后提示 -->
+    <!-- ==================== TAB 2: 机构 13F ==================== -->
+    <section id="view-13f" class="panel-view hidden space-y-5">
       <div class="rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-500/30 px-4 py-3 flex items-start gap-3">
         <svg class="w-5 h-5 text-amber-600 dark:text-amber-400 shrink-0 mt-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
@@ -158,196 +108,131 @@
           <span class="font-semibold">披露口径提示：</span>13F 仅披露美股多头与部分期权，存在最高 45 天滞后，不含空头与非美资产。本页自动抓取 SEC EDGAR 13F-HR 原始申报，对比最近两个季度（含 13F-HR/A 修正案），每日随数据工作流更新。
         </div>
       </div>
-      <!-- 机构切换标签 -->
       <div class="flex flex-wrap items-center justify-between gap-4">
         <div id="inst-tabs" class="flex flex-wrap items-center gap-2"></div>
         <div id="inst-meta-label" class="text-xs text-slate-500 dark:text-slate-400 tabular-nums sm:text-right">来源：SEC EDGAR 13F-HR</div>
       </div>
-      <!-- 13F 异动内容区（由 JS 渲染） -->
       <div id="inst-content-container" class="space-y-6"></div>
     </section>
 
-    <!-- ==================== TAB 3: AI 产业链图谱 V3.0 ==================== -->
-    <section id="view-ai" class="hidden space-y-6">
+    <!-- ==================== TAB 3: AI 产业链图谱 ==================== -->
+    <section id="view-ai" class="panel-view hidden space-y-5">
       <div class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-5 shadow-sm">
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-5">
           <div>
             <h2 id="ai-title" class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">AI 算力与应用产业链 · 瓶颈与定价权图谱</h2>
             <p id="ai-subtitle" class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">点击下方任意产业链环节，查看核心卡脖子瓶颈、关键前瞻追踪指标与代表观察标的</p>
           </div>
-          <span id="ai-meta-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto whitespace-nowrap">V3.0 · 结构化静态维护</span>
+          <span id="ai-meta-badge" class="text-[11px] px-2.5 py-1 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 self-start sm:self-auto whitespace-nowrap">结构化静态维护</span>
         </div>
-        <!-- 产业链节点 -->
         <div id="ai-nodes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3"></div>
       </div>
-      <!-- 选中节点详情展开面板 -->
       <div id="ai-detail-panel" class="rounded-2xl bg-white dark:bg-card-dark border border-slate-200/90 dark:border-slate-800 p-6 shadow-sm"></div>
       <p id="ai-meta-note" class="text-[11px] text-slate-400 dark:text-slate-500 px-1"></p>
     </section>
+
+    <!-- ==================== TAB 4: 数据说明与来源 ==================== -->
+    <section id="view-method" class="panel-view hidden">
+      <div id="method-content" class="space-y-5">
+        <div class="panel-box p-8 text-center text-sm text-slate-500">数据说明加载中……</div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB 5: 关于作者 ==================== -->
+    <section id="view-about" class="panel-view hidden">
+      <div id="about-content" class="space-y-5">
+        <div class="panel-box p-8 text-center text-sm text-slate-500">关于页加载中……</div>
+      </div>
+    </section>
   </main>
 
-  <!-- 页脚免责声明 -->
-  <footer class="mt-12 border-t border-slate-200/80 dark:border-slate-800/80 bg-white/60 dark:bg-card-dark/40">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-3 text-xs text-slate-500 dark:text-slate-400">
+  <!-- ==================== 页脚 ==================== -->
+  <footer class="panel-footer">
+    <div class="panel-footer-inner">
       <div id="footer-follow" class="flex flex-wrap items-center justify-between gap-2"></div>
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-3 border-t border-slate-200/70 dark:border-slate-800/70">
-        <p id="footer-disclaimer">本站仅聚合公开官方统计数据与历史分位计算，不构成任何投资建议。</p>
-        <span class="tabular-nums shrink-0">© 2026 <span id="footer-brand">决策雷达 MacroRadar</span></span>
+        <p id="footer-disclaimer">本站仅聚合公开数据与历史分位计算，不构成任何买卖建议或投资预测，决策完全由您自主判断。</p>
+        <span class="tabular-nums shrink-0">© 2026 <span id="footer-brand">MacroRadar 美股宏观与市场水位面板</span></span>
       </div>
     </div>
   </footer>
 
-  <!-- ==================== 弹窗 1：指标详情与 AI 发帖底稿 ==================== -->
-  <div id="detail-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
-    <div class="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-700 rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl">
-      <div class="sticky top-0 bg-white/95 dark:bg-card-dark/95 backdrop-blur px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
-        <div class="flex items-center gap-2.5 min-w-0">
-          <span id="modal-dot" class="w-2.5 h-2.5 rounded-full shrink-0"></span>
-          <h3 id="modal-title" class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white truncate">指标详情</h3>
-          <a id="modal-source" href="#" target="_blank" rel="noopener noreferrer" title="打开官方来源核对原始数据" class="text-[11px] font-mono px-2 py-0.5 rounded bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-300 hover:text-indigo-600 dark:hover:text-indigo-400 whitespace-nowrap"></a>
-        </div>
-        <button data-close-modal="detail" aria-label="关闭" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
-        </button>
-      </div>
-      <div class="p-6 space-y-5">
-        <!-- 核心数值行 -->
-        <div class="flex flex-wrap items-baseline justify-between gap-4">
-          <div>
-            <div class="flex items-baseline gap-2.5">
-              <span id="modal-value" class="text-3xl font-bold tracking-tight tabular-nums text-slate-900 dark:text-white"></span>
-              <span id="modal-change" class="text-sm font-semibold tabular-nums"></span>
-            </div>
-            <p id="modal-caliber" class="text-xs text-slate-500 dark:text-slate-400 mt-1"></p>
-          </div>
-          <div class="text-right">
-            <span id="modal-percentile-badge" class="inline-block px-2.5 py-1 rounded-lg text-xs font-medium tabular-nums"></span>
-          </div>
-        </div>
-        <!-- 放大趋势图 -->
-        <div class="rounded-xl bg-slate-50 dark:bg-slate-900/70 border border-slate-200/70 dark:border-slate-800 p-4">
-          <div class="flex items-center justify-between text-[11px] text-slate-500 dark:text-slate-400 mb-2">
-            <span id="modal-chart-label">近 12 个月走势</span>
-            <span id="modal-range-label" class="tabular-nums"></span>
-          </div>
-          <div id="modal-chart-container" class="w-full h-40"></div>
-        </div>
-        <!-- 详细人话解读 -->
-        <div class="rounded-xl bg-indigo-50/60 dark:bg-indigo-950/30 border border-indigo-100 dark:border-indigo-900/50 p-4">
-          <div class="text-xs font-semibold text-indigo-800 dark:text-indigo-300 mb-1">投研口径与解读</div>
-          <p id="modal-desc" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
-        </div>
-        <!-- AI 发帖核实底稿 -->
-        <div class="space-y-2">
-          <div class="flex items-center justify-between">
-            <span class="text-xs font-semibold text-slate-700 dark:text-slate-300">核实底稿预览（可直接粘贴喂给 AI 发帖）</span>
-            <button id="copy-item-brief-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 dark:bg-indigo-600 dark:hover:bg-indigo-500 text-white text-xs font-medium transition-colors">
-              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              <span>一键复制核实底稿（直接喂给AI）</span>
-            </button>
-          </div>
-          <pre id="modal-brief-text" class="text-xs font-mono bg-slate-100 dark:bg-slate-900 text-slate-700 dark:text-slate-300 p-3.5 rounded-xl border border-slate-200 dark:border-slate-800 whitespace-pre-wrap leading-relaxed"></pre>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 弹窗 1.5：人群建议详情 ==================== -->
-  <div id="advice-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/55 backdrop-blur-sm">
-    <div class="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-700 rounded-2xl max-w-xl w-full max-h-[88vh] overflow-y-auto shadow-2xl">
-      <div class="sticky top-0 bg-white/95 dark:bg-card-dark/95 backdrop-blur px-5 py-3.5 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <h3 id="advice-modal-title" class="text-base font-semibold text-slate-900 dark:text-white truncate">参考说明</h3>
-          <p id="advice-modal-sub" class="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5"></p>
-        </div>
-        <button data-close-modal="advice" aria-label="关闭" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
-        </button>
-      </div>
-      <div class="p-5 space-y-4">
-        <p id="advice-modal-body" class="text-sm text-slate-700 dark:text-slate-300 leading-relaxed"></p>
-        <ul id="advice-modal-points" class="space-y-2 text-xs text-slate-600 dark:text-slate-300 list-disc pl-4 leading-relaxed"></ul>
-        <p class="text-[11px] text-slate-400 dark:text-slate-500 leading-relaxed">以上为固定规则生成的参考文案，不构成投资建议；仓位以“相对你平时的股票仓位”表达，请结合自身资金计划判断。</p>
-      </div>
-    </div>
-  </div>
-
-  <!-- ==================== 弹窗 2：导出本周决策卡片 ==================== -->
+  <!-- ==================== 弹窗：导出指标分享图卡 ==================== -->
   <div id="export-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm">
     <div class="bg-white dark:bg-card-dark border border-slate-200 dark:border-slate-700 rounded-2xl max-w-4xl w-full max-h-[92vh] overflow-y-auto shadow-2xl">
       <div class="sticky top-0 z-10 bg-white/95 dark:bg-card-dark/95 backdrop-blur px-6 py-4 border-b border-slate-100 dark:border-slate-800 flex items-center justify-between">
         <div>
-          <h3 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">导出本周决策卡片 · 内容创作工作流</h3>
-          <p class="text-xs text-slate-500 dark:text-slate-400">结论在最前：档位、战术分、一句话结论与触发条件；支持横竖双尺寸切换，导出 2x 高清 PNG 或复制核实底稿</p>
+          <h3 class="text-base sm:text-lg font-semibold text-slate-900 dark:text-white">导出指标分享图卡</h3>
+          <p class="text-xs text-slate-500 dark:text-slate-400">把当前选中的指标做成一张干净的图卡：读数、历史分位、定义与数据来源；不包含任何买卖建议。</p>
         </div>
-        <button data-close-modal="export" aria-label="关闭" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
-          </svg>
+        <button type="button" data-close-modal="export" aria-label="关闭" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path></svg>
         </button>
       </div>
       <div class="p-6 space-y-5">
-        <!-- 控制栏：比例切换 + 水印输入 -->
         <div class="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-slate-50 dark:bg-slate-900/60 p-3.5 rounded-xl border border-slate-200/80 dark:border-slate-800">
           <div class="flex items-center gap-2 flex-wrap">
             <span class="text-xs font-medium text-slate-500 dark:text-slate-400">画布比例：</span>
-            <button data-ratio="16:9" id="ratio-btn-16-9" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white dark:bg-indigo-600 transition-all">16:9 横图（适配 X / 公众号）</button>
-            <button data-ratio="3:4" id="ratio-btn-3-4" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all">3:4 竖图（适配小红书 / 朋友圈）</button>
+            <button type="button" data-ratio="16:9" id="ratio-btn-16-9" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-slate-900 text-white dark:bg-indigo-600 transition-all">16:9 横图（适配 X / 公众号）</button>
+            <button type="button" data-ratio="3:4" id="ratio-btn-3-4" class="px-3 py-1.5 rounded-lg text-xs font-medium bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300 border border-slate-200 dark:border-slate-700 transition-all">3:4 竖图（适配小红书 / 朋友圈）</button>
           </div>
           <div class="flex items-center gap-2 flex-1 md:max-w-xs">
             <label for="watermark-input" class="text-xs font-medium text-slate-500 dark:text-slate-400 shrink-0">底部水印：</label>
             <input id="watermark-input" type="text" value="@xhly92 · MacroRadar" class="w-full px-3 py-1.5 text-xs rounded-lg bg-white dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-800 dark:text-slate-200 focus:outline-none focus:ring-2 focus:ring-indigo-500/40">
           </div>
         </div>
-        <!-- 卡片预览区 -->
+
         <div class="flex justify-center py-2 bg-slate-100/80 dark:bg-slate-950/60 rounded-2xl border border-dashed border-slate-300 dark:border-slate-800 p-4 sm:p-6 overflow-x-auto">
-          <div id="export-card-canvas" class="w-full max-w-[680px] rounded-2xl bg-gradient-to-br from-slate-900 via-[#0F172A] to-slate-900 text-white p-6 shadow-xl border border-slate-700/80 flex flex-col justify-between transition-all duration-300">
-            <!-- 卡片头部 -->
+          <div id="export-card-canvas" class="export-canvas w-full max-w-[680px] rounded-2xl text-white p-6 shadow-xl border border-slate-700/80 flex flex-col justify-between transition-all duration-300">
             <div class="flex items-start justify-between gap-4 border-b border-slate-700/70 pb-4">
               <div>
-                <div class="flex items-center gap-2">
-                  <span class="w-2 h-2 rounded-full bg-indigo-400"></span>
-                  <span class="text-xs font-semibold tracking-wider uppercase text-indigo-300">MacroRadar · 美股决策雷达</span>
+                <div class="flex items-center gap-2 text-[11px] font-semibold tracking-wider uppercase text-sky-300">
+                  <span class="w-2 h-2 rounded-full bg-sky-400"></span>MacroRadar · 美股宏观与市场水位
                 </div>
-                <h4 class="text-lg sm:text-xl font-bold mt-1 tracking-tight">本周档位 · 规则模型输出</h4>
+                <div class="mt-1.5 flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                  <span id="export-name" class="text-lg sm:text-xl font-bold tracking-tight">—</span>
+                  <span id="export-en" class="text-xs text-slate-400"></span>
+                </div>
               </div>
               <div class="text-right text-[11px] text-slate-400 tabular-nums shrink-0">
                 <div id="export-date">—</div>
-                <div id="export-mode-note" class="text-amber-400/90 mt-0.5">数据加载中</div>
+                <div class="text-slate-500 mt-0.5">客观数据 · 非投资建议</div>
               </div>
             </div>
-            <!-- 结论摘要（档位 + 分数 + 一句话 + 仓位） -->
-            <div id="export-conclusion" class="my-4 rounded-xl bg-white/5 border border-white/10 p-4"></div>
-            <!-- 红绿灯摘要 -->
-            <div id="export-overview-tags" class="flex flex-wrap gap-2 my-3"></div>
-            <!-- 核心指标网格（由 JS 填充） -->
-            <div id="export-metrics-grid" class="grid grid-cols-2 sm:grid-cols-3 gap-3 my-2"></div>
-            <!-- 卡片底部水印 -->
-            <div class="mt-5 pt-3 border-t border-slate-700/70 flex items-center justify-between gap-3 text-[11px] text-slate-400">
-              <span>数据源：FRED / Robert Shiller</span>
+
+            <div class="export-main my-4 grid grid-cols-1 sm:grid-cols-2 gap-4 items-center">
+              <div>
+                <div id="export-value" class="text-4xl sm:text-5xl font-extrabold tracking-tight tabular-nums leading-none">—</div>
+                <div class="mt-3 flex flex-wrap items-center gap-2">
+                  <span id="export-chip" class="text-[11px] font-semibold px-2.5 py-1 rounded-md">—</span>
+                  <span id="export-delta" class="text-[11px] text-slate-400"></span>
+                </div>
+                <div id="export-gauge" class="mt-4"></div>
+              </div>
+              <div id="export-chart" class="export-chart h-[120px]"></div>
+            </div>
+
+            <div class="rounded-xl bg-white/5 border border-white/10 p-3.5">
+              <p id="export-definition" class="text-[12px] text-slate-200 leading-relaxed"></p>
+              <p id="export-stats" class="mt-1.5 text-[11px] text-slate-400 leading-relaxed"></p>
+            </div>
+
+            <div class="mt-4 pt-3 border-t border-slate-700/70 flex items-center justify-between gap-3 text-[11px] text-slate-400">
+              <span id="export-source" class="truncate">数据源：FRED / Robert Shiller</span>
               <span id="export-watermark-preview" class="font-medium text-slate-200 truncate">@xhly92 · MacroRadar</span>
             </div>
           </div>
         </div>
-        <!-- 底部操作按钮 -->
+
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pt-2">
           <p class="text-xs text-slate-500 dark:text-slate-400">浏览器端直接渲染，不经过服务器；导出图为 2x 高清 PNG。默认水印读取自 site-config.js。</p>
           <div class="flex flex-wrap items-center gap-2.5">
-            <button id="copy-daily-brief-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
-              </svg>
-              <span>复制每日核实底稿（daily_brief.txt）</span>
+            <button type="button" id="copy-export-brief-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white text-xs sm:text-sm font-medium shadow-sm transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+              <span>复制本指标底稿</span>
             </button>
-            <button id="export-download-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-medium transition-colors">
-              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
-              </svg>
+            <button type="button" id="export-download-btn" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 dark:bg-slate-700 dark:hover:bg-slate-600 text-white text-xs sm:text-sm font-medium transition-colors">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
               <span id="export-download-label">导出高清 PNG</span>
             </button>
           </div>
@@ -357,18 +242,15 @@
   </div>
 
   <!-- 全局轻提示 Toast -->
-  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[60] pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
+  <div id="toast" class="fixed bottom-6 left-1/2 -translate-x-1/2 z-[70] pointer-events-none opacity-0 transition-all duration-300 translate-y-2">
     <div class="px-4 py-2.5 rounded-xl bg-slate-900 dark:bg-indigo-600 text-white text-xs sm:text-sm font-medium shadow-lg flex items-center gap-2">
-      <svg class="w-4 h-4 text-emerald-400 dark:text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path>
-      </svg>
+      <svg class="w-4 h-4 text-emerald-400 dark:text-white" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"></path></svg>
       <span id="toast-msg">已复制到剪贴板</span>
     </div>
   </div>
 
   <script src="assets/site-config.js"></script>
   <script src="data/extras.js"></script>
-  <script src="data/demo-bootstrap.js"></script>
   <script src="assets/vendor/modern-screenshot.umd.js"></script>
   <script src="assets/app.js"></script>
 </body>
