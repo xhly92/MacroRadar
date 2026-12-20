@@ -3,8 +3,8 @@
     "mode": "live",
     "source": "Yahoo Finance Chart API（ETF 复权日线；Stooq 兜底）",
     "updatedLabel": "2026-12-18",
-    "generatedAt": "2026-12-20T10:07:26+08:00",
-    "updatedAt": "2026-12-20 10:07",
+    "generatedAt": "2026-12-20T10:10:19+08:00",
+    "updatedAt": "2026-12-20 10:10",
     "failed": []
   },
   "spy": {
@@ -14,9 +14,9 @@
     "pctVsSma200": -0.57,
     "smaSlope20dPct": 0.51,
     "series": [
-      684.3759,
-      678.4614,
-      644.9593,
+      684.3758,
+      678.4615,
+      644.9594,
       712.7141,
       750.2212,
       742.4995,
