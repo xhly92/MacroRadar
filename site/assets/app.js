@@ -368,9 +368,19 @@
     '</div>';
   }
 
-  // ==================== 3.1 详情浮层：点击卡片就地弹出，不再常驻占位 ====================
-  var DETAIL_SHEET_MQ = '(max-width: 720px)';
-  function isSheetLayout() { return window.matchMedia(DETAIL_SHEET_MQ).matches; }
+  // ==================== 3.1 指标详情弹窗：点击卡片后在屏幕正中弹出，不再常驻占位 ====================
+  function lockPageScroll(lock) {
+    var body = document.body;
+    if (lock) {
+      // 锁定背景滚动时补齐滚动条宽度，避免页面左右跳动
+      var gap = window.innerWidth - document.documentElement.clientWidth;
+      body.style.setProperty('--mr-scrollbar-gap', gap > 0 ? gap + 'px' : '0px');
+      body.classList.add('detail-modal-open');
+    } else {
+      body.classList.remove('detail-modal-open');
+      body.style.removeProperty('--mr-scrollbar-gap');
+    }
+  }
 
   function closeDetail(opts) {
     opts = opts || {};
@@ -380,16 +390,12 @@
     var focusWasInside = !!(host && document.activeElement && host.contains(document.activeElement));
     state.detailOpen = false;
     if (host) {
-      host.classList.remove('is-open', 'is-above', 'is-sheet');
-      host.style.left = '';
-      host.style.removeProperty('--arrow-x');
-      host.style.removeProperty('--pop-max');
-      host.setAttribute('role', 'dialog');
+      host.classList.remove('is-open');
       host.removeAttribute('aria-modal');
       if (host.parentNode !== document.body) document.body.appendChild(host);
     }
     if (backdrop) backdrop.classList.remove('is-open');
-    document.body.classList.remove('detail-sheet-open');
+    lockPageScroll(false);
     syncActiveCard();
     if (wasOpen && opts.restoreFocus !== false && state.selectedId) {
       var ae = document.activeElement;
@@ -405,60 +411,14 @@
     var host = byId('detail-panel');
     var backdrop = byId('detail-backdrop');
     if (!host) return;
-    var sheet = isSheetLayout();
-    var cell = sheet ? null : document.querySelector('[data-card-cell="' + state.selectedId + '"]');
-    if (!cell) { sheet = true; }
     var card = findCard(state.selectedId);
     host.setAttribute('role', 'dialog');
+    host.setAttribute('aria-modal', 'true');
     host.setAttribute('aria-label', (card ? card.name : '指标') + ' 详情');
-    if (sheet) {
-      host.classList.add('is-sheet');
-      host.classList.remove('is-above');
-      host.setAttribute('aria-modal', 'true');
-      host.style.left = '';
-      host.style.removeProperty('--arrow-x');
-      host.style.removeProperty('--pop-max');
-      if (host.parentNode !== document.body) document.body.appendChild(host);
-      if (backdrop) backdrop.classList.add('is-open');
-      document.body.classList.add('detail-sheet-open');
-    } else {
-      host.classList.remove('is-sheet');
-      host.removeAttribute('aria-modal');
-      document.body.classList.remove('detail-sheet-open');
-      if (backdrop) backdrop.classList.remove('is-open');
-      if (host.parentNode !== cell) cell.appendChild(host);
-    }
+    if (host.parentNode !== document.body) document.body.appendChild(host);
+    if (backdrop) backdrop.classList.add('is-open');
+    lockPageScroll(true);
     host.classList.add('is-open');
-    if (!sheet) positionPopover();
-  }
-
-  function positionPopover() {
-    var host = byId('detail-panel');
-    if (!host || !host.parentNode || !host.parentNode.classList || !host.parentNode.classList.contains('panel-card-cell')) return;
-    var cell = host.parentNode;
-    var rect = cell.getBoundingClientRect();
-    var vw = document.documentElement.clientWidth || window.innerWidth;
-    var vh = window.innerHeight || document.documentElement.clientHeight;
-    var pw = host.offsetWidth || 448;
-    var margin = 12;
-    var cardCenter = rect.left + rect.width / 2;
-    var left = clamp(cardCenter - pw / 2, margin, Math.max(margin, vw - margin - pw));
-    host.style.left = Math.round(left - rect.left) + 'px';
-    host.style.setProperty('--arrow-x', Math.round(clamp(cardCenter - left, 20, pw - 20)) + 'px');
-    // 默认向下弹出；下方空间不足且上方明显更宽裕时翻转到卡片上方
-    host.classList.remove('is-above');
-    host.style.removeProperty('--pop-max');
-    var ph = host.offsetHeight;
-    // 顶部吸附导航会盖住浮层，计算上方可用空间时要扣掉导航高度
-    var header = document.querySelector('.panel-header');
-    var headerBottom = header ? Math.max(0, header.getBoundingClientRect().bottom) : 0;
-    var below = vh - rect.bottom - 20;
-    var above = rect.top - 10 - Math.max(headerBottom, 8) - 8;
-    var preferAbove = below < ph && above > below + 60;
-    if (preferAbove) host.classList.add('is-above');
-    // 无论朝哪边弹出，都把浮层限制在当前可见空间内，超出部分在浮层内部滚动
-    var avail = preferAbove ? above : below;
-    if (ph > avail && avail > 0) host.style.setProperty('--pop-max', Math.max(220, Math.floor(avail)) + 'px');
   }
 
   function openDetail(id, opts) {
@@ -1084,27 +1044,29 @@
     var backdrop = byId('detail-backdrop');
     if (backdrop) backdrop.addEventListener('click', function () { closeDetail(); });
 
-    var resizeTimer = null;
-    window.addEventListener('resize', function () {
-      if (!state.detailOpen) return;
-      clearTimeout(resizeTimer);
-      resizeTimer = setTimeout(function () { if (state.detailOpen) mountDetail(); }, 80);
-    });
-
     var detail = byId('detail-panel');
     if (detail) {
       detail.addEventListener('click', function (e) {
-        // 浮层内点击由下方逻辑处理，阻止冒泡避免被“点击外部关闭”误判（区间切换会重绘按钮导致目标脱离文档）
+        // 弹窗内点击由下方逻辑处理，阻止冒泡避免被“点击外部关闭”误判（区间切换会重绘按钮导致目标脱离文档）
         e.stopPropagation();
         if (e.target === detail) { closeDetailOverlay(); return; }
         var closeBtn = e.target.closest('[data-detail-close]');
         if (closeBtn) { closeDetailOverlay(); return; }
         var rangeBtn = e.target.closest('[data-range]');
-        if (rangeBtn) { state.detailRange = rangeBtn.dataset.range; renderDetail(); if (state.detailOpen && !isSheetLayout()) positionPopover(); return; }
+        if (rangeBtn) { state.detailRange = rangeBtn.dataset.range; renderDetail(); return; }
         var copyBtn = e.target.closest('[data-copy-indicator]');
         if (copyBtn) { copyText(buildIndicatorBrief(selectedCard()), '已复制指标底稿，可直接粘贴给 AI 或笔记'); return; }
         var exportBtn = e.target.closest('[data-open-export]');
         if (exportBtn) { openExportModal(); return; }
+      });
+      // 模态弹窗内 Tab 焦点循环
+      detail.addEventListener('keydown', function (e) {
+        if (e.key !== 'Tab' || !state.detailOpen) return;
+        var items = detail.querySelectorAll('button, a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])');
+        if (!items.length) return;
+        var first = items[0], last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
       });
     }
 
@@ -1145,7 +1107,7 @@
       // 点击浮层和卡片以外的区域时收起详情
       if (state.detailOpen) {
         if (e.target.closest('#detail-panel')) return;
-        if (e.target.closest('[data-card-id]')) return;
+        if (e.target.closest('[data-card-cell]')) return;
         if (e.target.closest('#export-modal')) return;
         closeDetail();
       }

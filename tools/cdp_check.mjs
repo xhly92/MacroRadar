@@ -80,7 +80,7 @@ await shot('02-dark.png');
 await evaluate('document.querySelector(\'[data-card-id="dgs10"]\').click()');
 await sleep(350);
 result.popoverOpen = await evaluate('document.getElementById("detail-panel").classList.contains("is-open")');
-result.popoverInCard = await evaluate('!!document.querySelector(\'[data-card-cell="dgs10"] #detail-panel.is-open\')');
+result.modalCentered = await evaluate('(function(){var h=document.getElementById("detail-panel"),r=h.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;return h.parentElement===document.body && Math.abs((r.left+r.right)/2-vw/2)<=2 && Math.abs((r.top+r.bottom)/2-vh/2)<=2 && r.left>=0 && r.right<=vw;})()');
 result.cardClickTitle = await evaluate('document.getElementById("detail-title").innerText');
 result.cardClickValue = await evaluate('document.querySelector(".detail-value").innerText');
 result.activeCard = await evaluate('document.querySelector(".panel-card.is-active").getAttribute("data-card-id")');
@@ -99,7 +99,7 @@ result.activeAfterClose = await evaluate('document.querySelectorAll(".panel-card
 // 最右侧卡片（右对齐列）不溢出视口
 await evaluate('document.querySelector(\'[data-card-id="pe"]\').click()');
 await sleep(300);
-result.rightColPopoverInViewport = await evaluate('(function(){var r=document.getElementById("detail-panel").getBoundingClientRect();return {ok:r.left>=0&&r.right<=document.documentElement.clientWidth+1,left:Math.round(r.left),right:Math.round(r.right)};})()');
+result.modalAgainCentered = await evaluate('(function(){var r=document.getElementById("detail-panel").getBoundingClientRect();return {ok:r.left>=0&&r.right<=document.documentElement.clientWidth+1,left:Math.round(r.left),right:Math.round(r.right),cx:Math.round((r.left+r.right)/2)};})()');
 await shot('03b-detail-rightcol.png');
 // 点击空白处收起
 await evaluate('document.querySelector(".panel-overview").click()');
@@ -163,7 +163,7 @@ await sleep(350);
 result.aiNodes = await evaluate('document.querySelectorAll("#ai-nodes-container [data-ai-node]").length');
 await shot('10-ai.png');
 
-// 移动端：底部弹层
+// 移动端：屏幕居中弹窗
 await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
 await evaluate('document.getElementById("tab-btn-macro").click(); window.scrollTo(0,0);');
 await sleep(450);
@@ -171,17 +171,17 @@ result.mobileOverflowX = await evaluate('document.documentElement.scrollWidth > 
 await shot('11-mobile.png');
 await evaluate('document.querySelector(\'[data-card-id="vix"]\').click()');
 await sleep(350);
-result.mobileSheetOpen = await evaluate('document.getElementById("detail-panel").classList.contains("is-sheet") && document.getElementById("detail-panel").classList.contains("is-open")');
+result.mobileModalCentered = await evaluate('(function(){var h=document.getElementById("detail-panel"),r=h.getBoundingClientRect(),vw=document.documentElement.clientWidth,vh=window.innerHeight;return h.classList.contains("is-open") && Math.abs((r.left+r.right)/2-vw/2)<=2 && Math.abs((r.top+r.bottom)/2-vh/2)<=2;})()');
 result.mobileBackdrop = await evaluate('document.getElementById("detail-backdrop").classList.contains("is-open")');
 await shot('12-mobile-detail.png');
 await evaluate('document.getElementById("detail-backdrop").click()');
 await sleep(250);
-result.mobileSheetClosed = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none"');
+result.mobileModalClosed = await evaluate('getComputedStyle(document.getElementById("detail-panel")).display === "none" && !document.body.classList.contains("detail-modal-open")');
 
 // 回到桌面，检查移动端关闭后无残留
 await send('Emulation.setDeviceMetricsOverride', { width: 1440, height: 980, deviceScaleFactor: 1, mobile: false });
 await sleep(200);
-result.sheetClassCleared = await evaluate('!document.getElementById("detail-panel").classList.contains("is-sheet")');
+result.scrollUnlocked = await evaluate('!document.body.classList.contains("detail-modal-open")');
 
 result.exceptions = exceptions;
 result.consoleErrors = consoleErrors;
