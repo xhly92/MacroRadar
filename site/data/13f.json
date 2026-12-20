@@ -2,8 +2,8 @@
   "meta": {
     "mode": "live",
     "version": "2.0.0",
-    "generatedAt": "2026-12-20T02:08:35+08:00",
-    "updatedLabel": "2026-12-20 02:08",
+    "generatedAt": "2026-12-20T10:07:49+08:00",
+    "updatedLabel": "2026-12-20 10:07",
     "source": "SEC EDGAR 13F-HR (data.sec.gov)",
     "reportPeriod": "2026-09-30",
     "filedThrough": "2026-11-16",
@@ -4040,11 +4040,11 @@
           "ticker": ""
         },
         {
-          "id": "78462F103|Call|SH",
+          "id": "78462F103|Put|SH",
           "issuer": "State Str Spdr S&P 500 ETF T",
           "cusip": "78462F103",
-          "type": "Call期权",
-          "putCall": "Call",
+          "type": "Put期权",
+          "putCall": "Put",
           "shares": 546800,
           "value": 408333836,
           "valueLabel": "$408M",
@@ -4055,11 +4055,11 @@
           "ticker": "SPY"
         },
         {
-          "id": "78462F103|Put|SH",
+          "id": "78462F103|Call|SH",
           "issuer": "State Str Spdr S&P 500 ETF T",
           "cusip": "78462F103",
-          "type": "Put期权",
-          "putCall": "Put",
+          "type": "Call期权",
+          "putCall": "Call",
           "shares": 546800,
           "value": 408333836,
           "valueLabel": "$408M",
