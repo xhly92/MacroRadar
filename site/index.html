@@ -48,7 +48,7 @@
         <button type="button" id="refresh-btn" class="panel-icon-btn" title="重新加载最新数据" aria-label="重新加载最新数据">
           <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"></path><path d="M21 3v6h-6"></path></svg>
         </button>
-        <label class="panel-search" for="panel-search" title="搜索指标名称、英文缩写或人话问题（覆盖全部 20 项）">
+        <label class="panel-search" for="panel-search" title="搜索指标名称、英文缩写或人话问题（覆盖全部指标）">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="m20 20-3.5-3.5"></path></svg>
           <input id="panel-search" type="search" autocomplete="off" placeholder="搜索指标或关键词…" aria-label="搜索指标">
         </label>
@@ -68,6 +68,9 @@
 
     <!-- ==================== TAB 1: 宏观水位（默认首页） ==================== -->
     <section id="view-macro" class="panel-view">
+      <!-- 数据过期提醒条（超过 2 天未更新时自动显示） -->
+      <div id="stale-banner" class="panel-stale-banner hidden" role="alert"></div>
+
       <!-- 第一层：全局客观水位概览 -->
       <div class="panel-overview">
         <div class="panel-overview-main">
@@ -80,6 +83,9 @@
           <span>本站仅聚合公开数据与历史分位计算，不构成任何买卖建议或投资预测，决策完全由您自主判断。</span>
         </p>
       </div>
+
+      <!-- 分周期信号对照 + 近期值得留意的变动 -->
+      <div id="panel-insights" class="panel-insights hidden"></div>
 
       <!-- 分类筛选药丸 + 精选 / 全部视图切换 -->
       <div class="panel-toolbar">
@@ -110,7 +116,7 @@
           <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path>
         </svg>
         <div class="text-xs sm:text-sm text-amber-900 dark:text-amber-100 leading-relaxed">
-          <span class="font-semibold">披露口径提示：</span>13F 仅披露美股多头与部分期权，存在最高 45 天滞后，不含空头与非美资产。本页自动抓取 SEC EDGAR 13F-HR 原始申报，对比最近两个季度（含 13F-HR/A 修正案），每日随数据工作流更新。
+          <span class="font-semibold">披露口径提示：</span>SEC 规定 13F-HR 在季末后最多 45 天内申报，因此本页持仓<strong>天然滞后 45 天以上</strong>，仅披露美股多头与部分期权，不含空头、现金与非美资产。数据自动抓取 SEC EDGAR 原始申报并对比最近两季（含 13F-HR/A 修正案），切勿当作实时调仓信号。
         </div>
       </div>
       <div class="flex flex-wrap items-center justify-between gap-4">

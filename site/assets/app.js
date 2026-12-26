@@ -214,24 +214,108 @@
   }
 
   // ==================== 2. 首屏概览 / 筛选 / 卡片墙 ====================
+  function dataAgeDays(meta) {
+    if (!meta) return 0;
+    var raw = meta.generatedAt || meta.updatedLabel;
+    if (!raw) return 0;
+    var ts = Date.parse(raw);
+    if (!isFinite(ts)) return 0;
+    return Math.floor((Date.now() - ts) / 86400000);
+  }
+
+  function horizonBadgeHtml(card) {
+    var hz = card && card.horizon;
+    var label = card && card.horizonShort;
+    if (!hz || !label) return '';
+    return '<span class="hz-pill hz-' + esc(hz) + '" title="' + esc(card.horizonLabel + (card.horizonNote ? '：' + card.horizonNote : '')) + '">' + esc(label) + '</span>';
+  }
+
   function renderHeaderMeta() {
     var pill = byId('sync-pill');
     var txt = byId('sync-pill-text');
-    if (!pill || !txt) return;
-    if (!state.panel) { txt.textContent = '数据暂不可用'; pill.classList.add('is-stale'); return; }
-    var m = state.panel.meta || {};
-    txt.textContent = '数据更新: ' + (m.updatedLabel || '—') + ' · 每日同步';
-    pill.classList.toggle('is-stale', !!(m.failed && m.failed.length));
-    pill.title = (m.failed && m.failed.length ? ('部分指标沿用上次快照：' + m.failed.join('、') + '；') : '') + '官方数据最近一次成功同步时间';
+    var banner = byId('stale-banner');
+    if (pill && txt) {
+      if (!state.panel) { txt.textContent = '数据暂不可用'; pill.classList.add('is-stale'); }
+      else {
+        var m = state.panel.meta || {};
+        var age = dataAgeDays(m);
+        txt.textContent = '数据更新: ' + (m.updatedLabel || '—') + (age > 2 ? (' · 已 ' + age + ' 天未更新') : ' · 每日同步');
+        pill.classList.toggle('is-stale', !!(m.failed && m.failed.length) || age > 2);
+        pill.title = (m.failed && m.failed.length ? ('部分指标沿用上次快照：' + m.failed.join('、') + '；') : '') + '官方数据最近一次成功同步时间';
+      }
+    }
+    if (banner) {
+      if (!state.panel) {
+        banner.classList.add('hidden');
+        banner.innerHTML = '';
+      } else {
+        var meta = state.panel.meta || {};
+        var days = dataAgeDays(meta);
+        if (days > 2) {
+          banner.innerHTML = '<span>⚠ <strong>数据已 ' + days + ' 天未更新</strong>（最后同步于 ' + esc(meta.updatedLabel || '—') + '），可能是抓取接口或定时工作流异常，以下读数仅供参考。</span>';
+          banner.classList.remove('hidden');
+        } else {
+          banner.classList.add('hidden');
+          banner.innerHTML = '';
+        }
+      }
+    }
+  }
+
+  function renderInsights() {
+    var host = byId('panel-insights');
+    if (!host) return;
+    if (!state.panel) { host.classList.add('hidden'); host.innerHTML = ''; return; }
+    var align = state.panel.alignment;
+    var changes = state.panel.changes || [];
+    if (!align && !changes.length) { host.classList.add('hidden'); host.innerHTML = ''; return; }
+    var html = '';
+    if (align && align.items && align.items.length) {
+      html += '<div class="panel-insight-card panel-align">' +
+        '<div class="panel-insight-head">' +
+          '<span class="panel-insight-title">信号一致还是打架</span>' +
+          '<span class="panel-align-headline">' + esc(align.headline || '') + '</span>' +
+        '</div>' +
+        '<div class="panel-align-grid">' +
+        align.items.map(function (it) {
+          return '<div class="panel-align-item ' + toneClass(it.tone) + '">' +
+            '<div class="panel-align-top"><span class="hz-pill hz-' + esc(it.horizon) + '">' + esc(it.label) + '</span>' +
+            '<span class="panel-align-state">' + esc(it.state) + '</span></div>' +
+            '<div class="panel-align-sub">' + esc(it.sub) + ' · ' + esc(it.summary || '') + '</div>' +
+          '</div>';
+        }).join('') +
+        '</div></div>';
+    }
+    if (changes.length) {
+      html += '<div class="panel-insight-card panel-changes">' +
+        '<div class="panel-insight-head">' +
+          '<span class="panel-insight-title">近期值得留意的变化</span>' +
+          '<span class="panel-insight-muted">点击条目查看详情</span>' +
+        '</div>' +
+        '<ul class="panel-changes-list">' +
+        changes.map(function (ch) {
+          return '<li><button type="button" data-jump-card="' + esc(ch.id) + '" class="panel-change-row ' + toneClass(ch.tone) + '">' +
+            '<span class="panel-change-tag">' + esc(ch.tag) + '</span>' +
+            '<span class="panel-change-text"><strong>' + esc(ch.name) + '</strong>：' + esc(ch.text) + '</span>' +
+          '</button></li>';
+        }).join('') +
+        '</ul></div>';
+    }
+    host.innerHTML = html;
+    host.classList.remove('hidden');
   }
 
   function renderOverview() {
     var host = byId('overview-items');
-    if (!host) return;
-    if (!state.panel) { host.innerHTML = ''; return; }
-    host.innerHTML = (state.panel.overview || []).map(function (o) {
-      return '<span class="ov-item ' + toneClass(o.tone) + '">' + esc(o.label) + '：历史 ' + o.percentile + '% 分位（' + esc(o.zone) + '）</span>';
-    }).join('');
+    if (host) {
+      if (!state.panel) { host.innerHTML = ''; }
+      else {
+        host.innerHTML = (state.panel.overview || []).map(function (o) {
+          return '<span class="ov-item ' + toneClass(o.tone) + '">' + esc(o.label) + '：历史 ' + o.percentile + '% 分位（' + esc(o.zone) + '）</span>';
+        }).join('');
+      }
+    }
+    renderInsights();
   }
 
   function viewCards() {
@@ -275,7 +359,7 @@
     var cg = groupOfCard(card);
     if (state.activeGroup !== 'all' && cg.id !== state.activeGroup) return false;
     if (!q) return true;
-    var hay = [card.name, card.question, card.enName, card.take, card.seriesId, card.definition, group ? group.label : ''].join(' ').toLowerCase();
+    var hay = [card.name, card.question, card.enName, card.take, card.seriesId, card.definition, card.horizonShort, group ? group.label : ''].join(' ').toLowerCase();
     return hay.indexOf(q) >= 0;
   }
 
@@ -305,13 +389,20 @@
         '<div class="panel-group-title"><span class="bracket">【</span>' + esc(g.label) + ' <span class="en">- ' + esc(g.en) + '</span><span class="bracket">】</span></div>' +
         '<div class="panel-cards">' + cards.map(function (c) {
           var active = state.detailOpen && c.id === state.selectedId;
+          var cmpHtml = (c.compare && c.compare.value)
+            ? '<div class="panel-card-compare" title="' + esc(c.compare.note || '') + '">实际利率口径 ' + esc(c.compare.value) + '</div>'
+            : '';
           return '<div class="panel-card-cell" data-card-cell="' + esc(c.id) + '">' +
             '<button type="button" data-card-id="' + esc(c.id) + '" class="panel-card ' + toneClass(c.tone) + (active ? ' is-active' : '') + '" aria-pressed="' + (active ? 'true' : 'false') + '" aria-expanded="' + (active ? 'true' : 'false') + '" aria-haspopup="dialog">' +
-            '<div class="panel-card-name">' + esc(cardQuestion(c)) + '<span class="panel-card-en">' + esc(c.name + ' · ' + c.enName) + '</span></div>' +
+            '<div class="panel-card-head">' +
+              '<div class="panel-card-name">' + esc(cardQuestion(c)) + '<span class="panel-card-en">' + esc(c.name + ' · ' + c.enName) + '</span></div>' +
+              horizonBadgeHtml(c) +
+            '</div>' +
             '<div class="panel-card-mid">' +
               '<div class="panel-card-value-wrap">' +
                 '<div class="panel-card-value">' + esc(c.value) + '</div>' +
                 '<div class="panel-card-chg">' + esc(deltaPlainLine(c)) + '</div>' +
+                cmpHtml +
               '</div>' +
               '<div class="panel-card-spark">' + sparkSvg(c.spark) + '</div>' +
             '</div>' +
@@ -371,6 +462,47 @@
     return '近 ' + card.historyYears + ' 年历史走势（' + first.slice(0, 4) + ' - ' + last.slice(0, 4) + '）';
   }
 
+  function fmtSignedPct(v) {
+    if (v == null || !isFinite(v)) return '—';
+    return (v > 0 ? '+' : '') + Number(v).toFixed(1) + '%';
+  }
+
+  function forwardStatsHtml(card) {
+    var fs = card && card.forwardStats;
+    if (!fs || !fs.rows || !fs.rows.length) return '';
+    var rowsHtml = fs.rows.map(function (r) {
+      return '<tr>' +
+        '<td>' + esc(r.label) + '</td>' +
+        '<td class="num">' + r.n + '</td>' +
+        '<td class="num font-semibold">' + esc(fmtSignedPct(r.median)) + '</td>' +
+        '<td class="num">' + esc(fmtSignedPct(r.p10)) + ' ~ ' + esc(fmtSignedPct(r.p90)) + '</td>' +
+        '<td class="num">' + r.positivePct + '%</td>' +
+      '</tr>';
+    }).join('');
+    return '<div class="detail-fwd">' +
+      '<div class="detail-notes-title">历史同类读数后的标普500表现分布</div>' +
+      '<div class="detail-fwd-sub">当前处于：<strong>' + esc(fs.bucketLabel) + '</strong> · 样本区间 ' + esc(fs.samplePeriod) + '</div>' +
+      '<div class="detail-fwd-wrap"><table class="detail-fwd-table">' +
+        '<thead><tr><th>观察期</th><th class="num">月样本</th><th class="num">中位收益</th><th class="num">10%–90% 区间</th><th class="num">上涨占比</th></tr></thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+      '</table></div>' +
+      '<div class="detail-fwd-caveat">' + esc(fs.caveat || '') + '</div>' +
+    '</div>';
+  }
+
+  function compareBoxHtml(card) {
+    var cmp = card && card.compare;
+    if (!cmp) return '';
+    return '<div class="detail-compare">' +
+      '<div class="detail-compare-head">' +
+        '<span>' + esc(cmp.label) + '</span>' +
+        '<strong>' + esc(cmp.value) + '</strong>' +
+      '</div>' +
+      '<div class="detail-compare-meta">近 ' + cmp.window + ' 年 ' + cmp.percentile + '% 分位 · 截至 ' + esc(cmp.asOf) + '</div>' +
+      '<div class="detail-compare-note">' + esc(cmp.note || '') + '</div>' +
+    '</div>';
+  }
+
   function renderDetail() {
     var host = byId('detail-panel');
     if (!host) return;
@@ -390,6 +522,9 @@
     if (card.percentile <= 0) pctDetail = '历史分位 &lt;1%';
     else if (card.percentile >= 100) pctDetail = '历史分位 &gt;99%';
     else pctDetail = '历史分位 ' + card.percentile + '%';
+    var hzLine = card.horizonLabel
+      ? '<div class="detail-horizon">' + horizonBadgeHtml(card) + '<span><strong>' + esc(card.horizonLabel) + '</strong>：' + esc(card.horizonNote || '') + '</span></div>'
+      : '';
     host.innerHTML = '<div class="panel-detail ' + toneClass(card.tone) + '">' +
       '<div class="detail-head">' +
         '<div class="min-w-0">' +
@@ -409,13 +544,16 @@
         '</div>' +
         '<div class="detail-chip">近 ' + card.percentileWindow + ' 年' + pctDetail + ' · ' + esc(card.zone) + '</div>' +
       '</div>' +
+      hzLine +
       (card.take ? '<div class="detail-take">' + esc(card.take) + '</div>' : '') +
+      compareBoxHtml(card) +
       gaugeHtml(card) +
       '<div class="detail-chart-head">' +
         '<div class="detail-chart-title">' + esc(rangeTitle(card, state.detailRange, series)) + '</div>' +
         '<div class="detail-range">' + rangeBtns + '</div>' +
       '</div>' +
       '<div class="detail-chart">' + buildLineChart(series.labels, series.values, card, { height: 176 }) + '</div>' +
+      forwardStatsHtml(card) +
       '<div class="detail-notes">' +
         '<div class="detail-notes-title">投研常识与参考</div>' +
         '<p><span class="detail-tag">【定义与逻辑】</span>' + esc(card.definition) + '</p>' +
@@ -640,6 +778,7 @@
       var g = groupOfCard(card) || {};
       return '<tr>' +
         '<td><button type="button" data-jump-card="' + esc(card.id) + '" class="note-link">' + esc(card.name) + ' <span class="text-slate-400 dark:text-slate-500 font-normal">' + esc(card.enName) + '</span></button></td>' +
+        '<td>' + horizonBadgeHtml(card) + '</td>' +
         '<td>' + esc(g.label || '') + '</td>' +
         '<td><a href="' + esc(card.sourceUrl) + '" target="_blank" rel="noopener noreferrer" class="note-link">' + esc(card.seriesId) + ' ↗</a><div class="text-[10px] text-slate-400 dark:text-slate-500">' + esc(card.source) + '</div></td>' +
         '<td>' + esc(card.frequency) + '</td>' +
@@ -664,12 +803,12 @@
         '<div class="panel-box p-5"><h3 class="panel-note-h">分位与区间怎么算</h3><p class="panel-note-p">' + esc(n.percentile || '') + '</p></div>' +
         '<div class="panel-box p-5"><h3 class="panel-note-h">状态胶囊与刻度词</h3><p class="panel-note-p">' + esc(n.zones || '') + '</p></div>' +
         '<div class="panel-box p-5"><h3 class="panel-note-h">更新机制与容错</h3><p class="panel-note-p">' + esc(n.updates || '') + '</p></div>' +
-        '<div class="panel-box p-5"><h3 class="panel-note-h">使用边界</h3><p class="panel-note-p">本站不提供买卖建议、目标价、仓位建议或策略预测，也不做收益或回撤承诺。历史分位只是对当前位置的客观描述，历史表现不代表未来。</p></div>' +
+        '<div class="panel-box p-5"><h3 class="panel-note-h">使用边界</h3><p class="panel-note-p">本站不提供买卖建议、目标价、仓位建议或策略预测，也不做收益或回撤承诺。历史分位与同类读数后的表现分布只是对历史数据的客观描述，历史表现不代表未来。</p></div>' +
       '</div>' +
       '<div class="panel-box p-5 sm:p-6"><h3 class="panel-note-h">数据源</h3><div class="panel-sources">' + sourcesHtml + '</div></div>' +
       '<div class="panel-box p-5 sm:p-6">' +
         '<h3 class="panel-note-h">指标清单（' + allCards().length + ' 项）</h3>' +
-        '<div class="panel-table-wrap"><table class="panel-table"><thead><tr><th>指标</th><th>分组</th><th>数据源与代码</th><th>频率</th><th>分位窗口</th><th>数据截至</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
+        '<div class="panel-table-wrap"><table class="panel-table"><thead><tr><th>指标</th><th>周期</th><th>分组</th><th>数据源与代码</th><th>频率</th><th>分位窗口</th><th>数据截至</th></tr></thead><tbody>' + rows + '</tbody></table></div>' +
         '<p class="text-[11px] text-slate-400 dark:text-slate-500 mt-3">注：分位窗口按该指标可得历史自动截取（最长 30 年）；CNN 恐慌贪婪指数公开接口仅提供约 1 年历史，因此其分位窗口为近 1 年。</p>' +
       '</div>' +
       '<p class="text-xs text-slate-400 dark:text-slate-500 px-1">' + esc((p.meta && p.meta.disclaimer) || '') + '</p>';

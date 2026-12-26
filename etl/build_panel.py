@@ -54,33 +54,41 @@ SITE_URL = os.environ.get("SITE_URL", "").strip() or "https://xhly92.github.io/M
 
 GROUPS: list[dict[str, Any]] = [
     {"id": "valuation", "label": "估值水位", "en": "Valuation", "short": "估值", "cards": ["cape", "erp", "pe", "divyield"]},
-    {"id": "rates", "label": "利率与流动性", "en": "Rates & Liquidity", "short": "利率", "cards": ["dgs10", "netliq", "t10y3m", "realff"]},
+    {"id": "rates", "label": "利率与流动性", "en": "Rates & Liquidity", "short": "利率", "cards": ["dgs10", "netliq", "nfci", "t10y3m", "realff"]},
     {"id": "economy", "label": "宏观景气", "en": "Economy", "short": "景气", "cards": ["corecpi", "nfp", "claims", "cfnai", "sahm"]},
     {"id": "sentiment", "label": "情绪与走势", "en": "Sentiment & Trend", "short": "情绪", "cards": ["fng", "drawdown", "vix", "above200", "baa", "breadth", "equalweight"]},
 ]
 
-# ==================== 人话标题 / 精选 8 项（每组 2 张） ====================
+# ==================== 观察周期标签（避免拿长期指标做短期择时） ====================
+HORIZON_INFO: dict[str, dict[str, str]] = {
+    "long": {"label": "长期 · 5–10年", "short": "长期", "note": "对 5–10 年回报分布更有参考意义，对未来几个季度的涨跌几乎没有指引作用。"},
+    "mid": {"label": "中期 · 1–4季度", "short": "中期", "note": "主要反映未来几个季度的宏观环境、流动性与盈利背景，适合评估周期位置。"},
+    "short": {"label": "短期 · 数周–数月", "short": "短期", "note": "主要刻画当下情绪温度与价格趋势，波动快、容易反转，不适合推导长期结论。"},
+}
+
+# ==================== 人话标题 / 精选 8 项（每组 2 张）/ 观察周期 ====================
 PLAIN_META: dict[str, dict[str, Any]] = {
-    "cape": {"question": "美股长期看贵不贵？", "featured": True},
-    "erp": {"question": "买美股比拿美债划算吗？", "featured": True},
-    "pe": {"question": "按近一年利润看贵不贵？", "featured": False},
-    "divyield": {"question": "买标普靠分红能拿多少？", "featured": False},
-    "dgs10": {"question": "无风险利率现在有多高？", "featured": True},
-    "netliq": {"question": "市场里的“水”充不充足？", "featured": True},
-    "t10y3m": {"question": "债市利率倒挂了吗？", "featured": False},
-    "realff": {"question": "扣除通胀后利率紧不紧？", "featured": False},
-    "corecpi": {"question": "物价涨得还快吗？", "featured": True},
-    "nfp": {"question": "企业新招的人多不多？", "featured": True},
-    "claims": {"question": "被裁员领救济的人多吗？", "featured": False},
-    "cfnai": {"question": "美国整体经济冷不冷？", "featured": False},
-    "sahm": {"question": "失业率触发衰退警报了吗？", "featured": False},
-    "fng": {"question": "市场现在是贪婪还是害怕？", "featured": True},
-    "drawdown": {"question": "大盘从最高点跌了多少？", "featured": True},
-    "vix": {"question": "华尔街现在慌不慌？", "featured": False},
-    "above200": {"question": "大盘还在牛熊线上方吗？", "featured": False},
-    "baa": {"question": "债市担心企业违约吗？", "featured": False},
-    "breadth": {"question": "是普涨还是少数板块硬撑？", "featured": False},
-    "equalweight": {"question": "大科技独涨还是中小盘更强？", "featured": False},
+    "cape": {"question": "美股长期看贵不贵？", "featured": True, "horizon": "long"},
+    "erp": {"question": "买美股比拿美债划算吗？", "featured": True, "horizon": "long"},
+    "pe": {"question": "按近一年利润看贵不贵？", "featured": False, "horizon": "long"},
+    "divyield": {"question": "买标普靠分红能拿多少？", "featured": False, "horizon": "long"},
+    "dgs10": {"question": "无风险利率现在有多高？", "featured": True, "horizon": "long"},
+    "netliq": {"question": "市场里的“水”充不充足？", "featured": True, "horizon": "mid"},
+    "nfci": {"question": "整体金融环境是松是紧？", "featured": False, "horizon": "mid"},
+    "t10y3m": {"question": "债市利率倒挂了吗？", "featured": False, "horizon": "mid"},
+    "realff": {"question": "扣除通胀后利率紧不紧？", "featured": False, "horizon": "mid"},
+    "corecpi": {"question": "物价涨得还快吗？", "featured": True, "horizon": "mid"},
+    "nfp": {"question": "企业新招的人多不多？", "featured": True, "horizon": "mid"},
+    "claims": {"question": "被裁员领救济的人多吗？", "featured": False, "horizon": "mid"},
+    "cfnai": {"question": "美国整体经济冷不冷？", "featured": False, "horizon": "mid"},
+    "sahm": {"question": "失业率触发衰退警报了吗？", "featured": False, "horizon": "mid"},
+    "fng": {"question": "市场现在是贪婪还是害怕？", "featured": True, "horizon": "short"},
+    "drawdown": {"question": "大盘从最高点跌了多少？", "featured": True, "horizon": "short"},
+    "vix": {"question": "华尔街现在慌不慌？", "featured": False, "horizon": "short"},
+    "above200": {"question": "大盘还在牛熊线上方吗？", "featured": False, "horizon": "short"},
+    "baa": {"question": "债市担心企业违约吗？", "featured": False, "horizon": "mid"},
+    "breadth": {"question": "是普涨还是少数板块硬撑？", "featured": False, "horizon": "short"},
+    "equalweight": {"question": "大科技独涨还是中小盘更强？", "featured": False, "horizon": "short"},
 }
 
 CARD_META: dict[str, dict[str, Any]] = {
@@ -99,9 +107,9 @@ CARD_META: dict[str, dict[str, Any]] = {
     },
     "erp": {
         "name": "股权风险溢价", "en": "ERP", "fmt": "pct", "digits": 2, "signed": True,
-        "definition": "用标普 500 盈利收益率（静态 PE 的倒数）减去 10 年期美债收益率，衡量股票相对国债的额外补偿。",
-        "historyNote": "ERP 越低，股票相对债券的额外补偿越薄；负值表示盈利收益率低于 10 年期美债收益率。",
-        "source": "FRED / Robert Shiller", "sourceUrl": "https://shillerdata.com/", "seriesId": "E/P − DGS10", "freq": "M",
+        "definition": "用标普 500 盈利收益率（静态 PE 的倒数）减去 10 年期美债名义收益率，衡量股票相对国债的额外补偿；详情同时对照扣除通胀预期后的实际利率口径（E/P − 10Y TIPS）。",
+        "historyNote": "名义口径在通胀较高时期容易偏低，建议同时参考 10Y TIPS 实际利率口径。ERP 越低，股票相对债券的额外补偿越薄。",
+        "source": "FRED / Robert Shiller", "sourceUrl": "https://shillerdata.com/", "seriesId": "E/P − DGS10 (对照 DFII10)", "freq": "M",
     },
     "pe": {
         "name": "标普500 静态市盈率", "en": "S&P 500 P/E", "fmt": "x", "digits": 1,
@@ -121,6 +129,12 @@ CARD_META: dict[str, dict[str, Any]] = {
         "definition": "美联储总资产（WALCL）减去财政部一般账户（TGA）与隔夜逆回购（RRP）余额，近似衡量金融体系可用流动性。",
         "historyNote": "净流动性上升通常对应金融体系资金边际转松；该指标不包含银行信贷与私人部门杠杆。",
         "source": "FRED", "sourceUrl": "https://fred.stlouisfed.org/series/WALCL", "seriesId": "WALCL − WTREGEN − RRPONTSYD", "freq": "W",
+    },
+    "nfci": {
+        "name": "芝加哥联储金融条件指数", "en": "Chicago Fed NFCI", "fmt": "num", "digits": 2, "signed": True,
+        "definition": "综合货币市场、债券与股票市场等 105 项金融指标编制的周度指数；负值代表金融条件比历史平均宽松，正值代表偏紧。",
+        "historyNote": "持续高于 0 或快速上行通常对应信用与流动性收紧；该指标比单一利率更能反映整体金融压力。",
+        "source": "FRED", "sourceUrl": "https://fred.stlouisfed.org/series/NFCI", "seriesId": "NFCI", "freq": "W",
     },
     "t10y3m": {
         "name": "3M-10Y 期限利差", "en": "Yield Curve", "fmt": "pct", "digits": 2, "signed": True,
@@ -435,6 +449,8 @@ def make_card(cid: str, group: str, s: pd.Series, window: int, zone_fn: Callable
         as_of = latest_date.strftime("%Y-%m-%d")
         caliber = f"{latest_date.strftime('%Y-%m-%d')} · 日度"
     pm = PLAIN_META.get(cid, {})
+    hz = pm.get("horizon", "mid")
+    hinfo = HORIZON_INFO[hz]
     pct_i = int(round(pct))
     badge_fn = BADGE_OVERRIDE.get(cid)
     badge = badge_fn(latest, pct_i, zone, stats, info) if badge_fn else None
@@ -445,6 +461,7 @@ def make_card(cid: str, group: str, s: pd.Series, window: int, zone_fn: Callable
         "name": info["name"], "enName": info["en"],
         "question": pm.get("question") or info["name"],
         "featured": bool(pm.get("featured")),
+        "horizon": hz, "horizonShort": hinfo["short"], "horizonLabel": hinfo["label"], "horizonNote": hinfo["note"],
         "take": take, "badge": badge,
         "value": cur_label, "raw": round(latest, 4),
         "fmt": fmt, "digits": digits, "signed": signed, "denom": denom,
@@ -613,6 +630,13 @@ def zone_netliq(v, pct, ws, s):
     if pct >= 45: return "中性", "slate"
     if pct >= 25: return "偏紧", "amber"
     return "紧张", "red"
+
+
+def zone_nfci(v, pct, ws, s):
+    if v >= 0.5: return "明显收紧", "red"
+    if v >= 0.0: return "略偏紧", "amber"
+    if v >= -0.5: return "偏宽松", "green"
+    return "明显宽松", "green"
 
 
 def zone_t10y3m(v, pct, ws, s):
@@ -905,10 +929,92 @@ BADGE_OVERRIDE: dict[str, Callable[..., str]] = {
 }
 
 
+# ==================== 历史同类读数后的表现分布（非预测） ====================
+def compute_forward_stats(
+    indicator_s: pd.Series,
+    spx_m: pd.Series,
+    horizon_kind: str,
+    current_pct: float,
+    min_samples: int = 18,
+) -> dict[str, Any] | None:
+    """给定指标序列与 Shiller 月度标普价格序列，统计当前所属历史分位档位之后的标普500名义价格收益分布。"""
+    if indicator_s is None or spx_m is None or len(indicator_s) < 60 or len(spx_m) < 60:
+        return None
+    ind_m = to_monthly(indicator_s.dropna()).copy()
+    px_m = spx_m.dropna().copy()
+    ind_m.index = ind_m.index.to_period("M")
+    px_m.index = px_m.index.to_period("M")
+    ind_m = ind_m[~ind_m.index.duplicated(keep="last")]
+    px_m = px_m[~px_m.index.duplicated(keep="last")]
+
+    df = pd.concat([ind_m.rename("x"), px_m.rename("p")], axis=1).sort_index().dropna()
+    if len(df) < 84:
+        return None
+
+    # 当前所处的五分位档位（与页面历史分位语义一致）
+    pct = max(0.0, min(100.0, float(current_pct)))
+    if pct >= 80:
+        bucket_idx, lo_q, hi_q, bucket_label = 4, 0.80, 1.00, "高位区间（80%–100% 分位）"
+    elif pct >= 60:
+        bucket_idx, lo_q, hi_q, bucket_label = 3, 0.60, 0.80, "中高位（60%–80% 分位）"
+    elif pct >= 40:
+        bucket_idx, lo_q, hi_q, bucket_label = 2, 0.40, 0.60, "中位区间（40%–60% 分位）"
+    elif pct >= 20:
+        bucket_idx, lo_q, hi_q, bucket_label = 1, 0.20, 0.40, "中低位（20%–40% 分位）"
+    else:
+        bucket_idx, lo_q, hi_q, bucket_label = 0, 0.00, 0.20, "低位区间（0%–20% 分位）"
+
+    q_lo = float(df["x"].quantile(lo_q))
+    q_hi = float(df["x"].quantile(hi_q))
+    if bucket_idx == 4:
+        mask = df["x"] >= q_lo
+    elif bucket_idx == 0:
+        mask = df["x"] <= q_hi
+    else:
+        mask = (df["x"] >= q_lo) & (df["x"] < q_hi)
+
+    if horizon_kind == "long":
+        specs = [(12, "此后 1 年", False), (60, "此后 5 年（年化）", True), (120, "此后 10 年（年化）", True)]
+    elif horizon_kind == "mid":
+        specs = [(12, "此后 1 年", False), (36, "此后 3 年（年化）", True)]
+    else:
+        specs = [(6, "此后 6 个月", False), (12, "此后 1 年", False)]
+
+    rows: list[dict[str, Any]] = []
+    for months, label, annualize in specs:
+        fwd = df["p"].shift(-months) / df["p"]
+        if annualize:
+            ret = (fwd ** (12.0 / months) - 1.0) * 100.0
+        else:
+            ret = (fwd - 1.0) * 100.0
+        sample = ret[mask].dropna()
+        if len(sample) < min_samples:
+            continue
+        rows.append({
+            "label": label,
+            "n": int(len(sample)),
+            "median": round(float(sample.median()), 1),
+            "p10": round(float(sample.quantile(0.10)), 1),
+            "p90": round(float(sample.quantile(0.90)), 1),
+            "min": round(float(sample.min()), 1),
+            "positivePct": int(round(float((sample > 0).mean() * 100.0))),
+        })
+    if not rows:
+        return None
+    return {
+        "bucketLabel": bucket_label,
+        "samplePeriod": f"{df.index[0].strftime('%Y-%m')} 至 {df.index[-1].strftime('%Y-%m')}",
+        "totalMonths": int(len(df)),
+        "rows": rows,
+        "caveat": "基于历史标普500价格指数（不含股息再投资）的条件统计；各月观察窗口高度重叠，样本量有限，不代表未来收益预测。",
+    }
+
+
 # ==================== 各指标构建 ====================
 def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], list[str]]:
     failed: list[str] = []
     cards: dict[str, dict] = {}
+    raw_series: dict[str, pd.Series] = {}
     cache: dict[str, Any] = {}
     prev_cards = prev.get("cards", {})
 
@@ -931,10 +1037,15 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
 
     # ---- 估值：Shiller ----
     shiller = load_shiller_series()
+    spx_m = shiller["P"]
 
-    add("cape", lambda: make_card("cape", "valuation", shiller["CAPE"], 30, zone_cape, "x", 1, 0.05))
-    add("divyield", lambda: make_card("divyield", "valuation", shiller["DIVY"], 30, zone_divyield, "pp", 2, 0.005))
-    add("pe", lambda: make_card("pe", "valuation", shiller["PE"], 30, zone_pe, "x", 1, 0.05))
+    def _cap_wrap(cid, grp, ser, win, zfn, dfmt, ddig, eps):
+        raw_series[cid] = ser
+        return make_card(cid, grp, ser, win, zfn, dfmt, ddig, eps)
+
+    add("cape", lambda: _cap_wrap("cape", "valuation", shiller["CAPE"], 30, zone_cape, "x", 1, 0.05))
+    add("divyield", lambda: _cap_wrap("divyield", "valuation", shiller["DIVY"], 30, zone_divyield, "pp", 2, 0.005))
+    add("pe", lambda: _cap_wrap("pe", "valuation", shiller["PE"], 30, zone_pe, "x", 1, 0.05))
 
     def _erp():
         dgs_m = to_monthly(reg("DGS10"))
@@ -945,11 +1056,37 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
         df = df.merge(pd.DataFrame({"DGS10": dgs_key.values}, index=dgs_key.index), left_on="ym", right_index=True, how="inner")
         erp = (df["E"] / df["P"]) * 100.0 - df["DGS10"]
         erp.index = df.index
-        return make_card("erp", "valuation", erp.dropna(), 30, zone_erp, "pp", 2, 0.005)
+        erp = erp.dropna()
+        raw_series["erp"] = erp
+        notes: dict[str, Any] = {}
+        try:
+            tips_m = to_monthly(reg("DFII10"))
+            tips_key = tips_m.copy()
+            tips_key.index = tips_key.index.to_period("M")
+            dfr = pd.DataFrame({"P": shiller["P"], "E": shiller["E"]})
+            dfr["ym"] = dfr.index.to_period("M")
+            dfr = dfr.merge(pd.DataFrame({"DFII10": tips_key.values}, index=tips_key.index), left_on="ym", right_index=True, how="inner")
+            dfr["val"] = (dfr["E"] / dfr["P"]) * 100.0 - dfr["DFII10"]
+            erp_real = dfr["val"].dropna()
+            if len(erp_real) >= 24:
+                r_latest = float(erp_real.iloc[-1])
+                r_ws = window_stats(erp_real, 20, r_latest)
+                notes["compare"] = {
+                    "label": "按实际利率口径（E/P − 10Y TIPS）",
+                    "value": fmt_metric(r_latest, "pct", 2, signed=True),
+                    "raw": round(r_latest, 4),
+                    "percentile": int(round(r_ws["pct"])),
+                    "window": int(r_ws["years"]),
+                    "asOf": erp_real.index[-1].strftime("%Y-%m-01"),
+                    "note": "扣除通胀预期后的真实盈利收益率差（FRED DFII10 自 2003 年起可得）；相比名义口径，更能反映长期股债真实性价比。",
+                }
+        except Exception as exc:  # noqa: BLE001
+            print(f"[warn] DFII10 实际利率口径 ERP 计算失败，仅保留名义口径：{exc}", file=sys.stderr)
+        return make_card("erp", "valuation", erp, 30, zone_erp, "pp", 2, 0.005, notes=notes)
     add("erp", _erp)
 
     # ---- 利率与流动性 ----
-    add("dgs10", lambda: make_card("dgs10", "rates", reg("DGS10"), 30, zone_dgs10, "bps", 0, 0.01))
+    add("dgs10", lambda: _cap_wrap("dgs10", "rates", reg("DGS10"), 30, zone_dgs10, "bps", 0, 0.01))
 
     def _netliq():
         wal = reg("WALCL").rename("wal")
@@ -959,10 +1096,13 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
         idx = pd.date_range(df.index.min(), df.index.max(), freq="D")
         daily = df.reindex(idx).ffill().dropna()
         weekly = daily.resample("W-FRI").last().dropna()
-        nl = (weekly["wal"] - weekly["tga"]) / 1e6 - weekly["rrp"] / 1e3   # 万亿美元
-        return make_card("netliq", "rates", nl[nl > 0], 20, zone_netliq, "t", 2, 0.005)
+        nl = ((weekly["wal"] - weekly["tga"]) / 1e6 - weekly["rrp"] / 1e3)   # 万亿美元
+        nl = nl[nl > 0]
+        raw_series["netliq"] = nl
+        return make_card("netliq", "rates", nl, 20, zone_netliq, "t", 2, 0.005)
     add("netliq", _netliq)
-    add("t10y3m", lambda: make_card("t10y3m", "rates", reg("T10Y3M"), 30, zone_t10y3m, "bps", 0, 0.01))
+    add("nfci", lambda: _cap_wrap("nfci", "rates", reg("NFCI"), 30, zone_nfci, "num", 2, 0.01))
+    add("t10y3m", lambda: _cap_wrap("t10y3m", "rates", reg("T10Y3M"), 30, zone_t10y3m, "bps", 0, 0.01))
 
     def _realff():
         dff = to_monthly(reg("DFF"))
@@ -975,20 +1115,22 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
         df = pd.concat([dff_key.rename("ff"), yoy_key.rename("yoy")], axis=1).dropna()
         real = (df["ff"] - df["yoy"]).dropna()
         real.index = real.index.to_timestamp("M")
+        raw_series["realff"] = real
         return make_card("realff", "rates", real, 30, zone_realff, "bps", 0, 0.01)
     add("realff", _realff)
 
     # ---- 宏观景气 ----
-    add("cfnai", lambda: make_card("cfnai", "economy", reg("CFNAIMA3"), 30, zone_cfnai, "num", 2, 0.01))
-    add("corecpi", lambda: make_card("corecpi", "economy", ((to_monthly(reg("CPILFESL")) / to_monthly(reg("CPILFESL")).shift(12)) - 1.0) * 100.0, 30, zone_corecpi, "pp", 2, 0.005))
+    add("cfnai", lambda: _cap_wrap("cfnai", "economy", reg("CFNAIMA3"), 30, zone_cfnai, "num", 2, 0.01))
+    add("corecpi", lambda: _cap_wrap("corecpi", "economy", ((to_monthly(reg("CPILFESL")) / to_monthly(reg("CPILFESL")).shift(12)) - 1.0) * 100.0, 30, zone_corecpi, "pp", 2, 0.005))
 
     def _nfp():
         pay = to_monthly(reg("PAYEMS"))
         mom = pay.diff().dropna()
         avg3 = mom.rolling(3).mean().dropna()
+        raw_series["nfp"] = avg3
         return make_card("nfp", "economy", avg3, 30, zone_nfp, "k", 0, 1.0)
     add("nfp", _nfp)
-    add("claims", lambda: make_card("claims", "economy", reg("ICSA") / 1000.0, 30, zone_claims, "k", 0, 1.0))
+    add("claims", lambda: _cap_wrap("claims", "economy", reg("ICSA") / 1000.0, 30, zone_claims, "k", 0, 1.0))
 
     # ---- 市场情绪与资金 ----
     fng = fetch_cnn_fng(prev)
@@ -1001,7 +1143,7 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
         )
         return card
     add("fng", _fng)
-    add("vix", lambda: make_card("vix", "sentiment", reg("VIXCLS"), 30, zone_vix, "num", 2, 0.05))
+    add("vix", lambda: _cap_wrap("vix", "sentiment", reg("VIXCLS"), 30, zone_vix, "num", 2, 0.05))
 
     def _above200():
         prices = json.loads((out_dir / "prices.json").read_text(encoding="utf-8"))
@@ -1011,16 +1153,19 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
             # 降级：用 FRED SP500 计算
             sp = reg("SP500")
             dev = (sp / sp.rolling(200).mean() - 1.0) * 100.0
-            return make_card("above200", "sentiment", dev.dropna(), 10, zone_above200, "pp", 2, 0.05)
+            dev = dev.dropna()
+            raw_series["above200"] = dev
+            return make_card("above200", "sentiment", dev, 10, zone_above200, "pp", 2, 0.05)
         idx = pd.to_datetime([x + "-01" for x in labels]) + pd.offsets.MonthEnd(0)
         ser = pd.Series(vals, index=idx).dropna()
+        raw_series["above200"] = ser
         card = make_card("above200", "sentiment", ser, 20, zone_above200, "pp", 2, 0.05)
         card["asOf"] = prices.get("spy", {}).get("asOf", card["asOf"])
         card["caliber"] = f"{card['asOf']} · 日度"
         card["frequency"] = "日度"
         return card
     add("above200", _above200)
-    add("baa", lambda: make_card("baa", "sentiment", reg("BAA10Y"), 30, zone_baa, "bps", 0, 0.01))
+    add("baa", lambda: _cap_wrap("baa", "sentiment", reg("BAA10Y"), 30, zone_baa, "bps", 0, 0.01))
 
     # ---- 情绪与走势（含原「涨跌与背离」的广度 / 等权 / 回撤） ----
     def _breadth():
@@ -1037,6 +1182,7 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
             ser.iloc[-1] = latest
         else:
             ser = pd.concat([ser, pd.Series([latest], index=[pd.Timestamp(prices["meta"]["updatedLabel"])])])
+        raw_series["breadth"] = ser
         card = make_card("breadth", "sentiment", ser, 20, zone_breadth, "count", 0, 0.5,
                          value_label=f"{int(latest)} / {int(b['total'])}")
         st = card["stats"]
@@ -1063,6 +1209,7 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
             ser.iloc[-1] = latest
         else:
             ser = pd.concat([ser, pd.Series([latest], index=[pd.Timestamp(prices["meta"]["updatedLabel"])])])
+        raw_series["equalweight"] = ser
         card = make_card("equalweight", "sentiment", ser, 20, zone_equalweight, "pp", 1, 0.1)
         card["asOf"] = prices["meta"].get("updatedLabel", card["asOf"])
         card["caliber"] = f"{card['asOf']} · 日度"
@@ -1072,11 +1219,21 @@ def build_cards(out_dir: Path, prev: dict[str, Any]) -> tuple[dict[str, dict], l
     def _drawdown():
         sp = reg("SP500")
         dd = (sp / sp.cummax() - 1.0) * 100.0
-        return make_card("drawdown", "sentiment", dd.dropna(), 10, zone_drawdown, "pp", 1, 0.1)
+        dd = dd.dropna()
+        raw_series["drawdown"] = dd
+        return make_card("drawdown", "sentiment", dd, 10, zone_drawdown, "pp", 1, 0.1)
     add("drawdown", _drawdown)
-    add("sahm", lambda: make_card("sahm", "economy", reg("SAHMREALTIME"), 30, zone_sahm, "num", 2, 0.005))
+    add("sahm", lambda: _cap_wrap("sahm", "economy", reg("SAHMREALTIME"), 30, zone_sahm, "num", 2, 0.005))
 
-    # 按分组顺序输出 & 校验 20 张
+    # 为有充足历史重叠序列的指标计算「历史同类读数后的标普500表现分布」
+    fwd_targets = ("cape", "erp", "pe", "divyield", "dgs10", "nfci", "t10y3m", "realff", "corecpi", "nfp", "cfnai", "sahm", "vix", "baa", "above200", "equalweight", "drawdown")
+    for cid in fwd_targets:
+        if cid in cards and cid in raw_series:
+            fs = compute_forward_stats(raw_series[cid], spx_m, cards[cid]["horizon"], cards[cid]["percentile"])
+            if fs:
+                cards[cid]["forwardStats"] = fs
+
+    # 按分组顺序输出 & 校验全部指标
     ordered: dict[str, dict] = {}
     for g in GROUPS:
         for cid in g["cards"]:
@@ -1098,7 +1255,10 @@ def build_overview(cards: dict[str, dict]) -> list[dict[str, Any]]:
     elif val_score >= 40: val_zone, val_tone = "合理", "green"
     else: val_zone, val_tone = "偏低", "green"
 
-    rate_score = float(np.mean([p("dgs10"), p("realff"), p("netliq", True), p("t10y3m", True)]))
+    rate_vals = [p("dgs10"), p("realff"), p("netliq", True), p("t10y3m", True)]
+    if "nfci" in cards:
+        rate_vals.append(p("nfci"))
+    rate_score = float(np.mean(rate_vals))
     if rate_score >= 70: rate_zone, rate_tone = "偏紧", "red"
     elif rate_score >= 55: rate_zone, rate_tone = "中性偏紧", "amber"
     elif rate_score >= 40: rate_zone, rate_tone = "中性", "slate"
@@ -1126,19 +1286,182 @@ def build_overview(cards: dict[str, dict]) -> list[dict[str, Any]]:
     ]
 
 
+def build_alignment(cards: dict[str, dict]) -> dict[str, Any]:
+    """按观察周期汇总「信号一致还是打架」，仅陈述各周期读数倾向，不构成买卖建议。"""
+    def p(cid: str, invert: bool = False) -> float | None:
+        if cid not in cards:
+            return None
+        v = float(cards[cid]["percentile"])
+        return 100.0 - v if invert else v
+
+    def avg(items: list[tuple[str, bool]]) -> float:
+        vals = [x for x in (p(cid, inv) for cid, inv in items) if x is not None]
+        return float(np.mean(vals)) if vals else 50.0
+
+    # 长期压力分：高分位 = 估值偏贵 / 利率偏高（逆风）
+    long_p = avg([("cape", False), ("pe", False), ("divyield", True), ("erp", True), ("dgs10", False)])
+    if long_p >= 70:
+        long_state, long_tone, long_code = "偏逆风（贵/利率高）", "red", "headwind"
+    elif long_p >= 55:
+        long_state, long_tone, long_code = "中性偏紧", "amber", "mixed"
+    elif long_p >= 40:
+        long_state, long_tone, long_code = "中性均衡", "slate", "neutral"
+    else:
+        long_state, long_tone, long_code = "偏顺风（低估/利率低）", "green", "tailwind"
+
+    # 中期景气与金融条件：高分位 = 偏宽松 / 扩张（顺风）
+    mid_p = avg([("netliq", False), ("nfci", True), ("realff", True), ("t10y3m", False), ("nfp", False), ("claims", True), ("cfnai", False), ("sahm", True), ("baa", True)])
+    if mid_p >= 65:
+        mid_state, mid_tone, mid_code = "整体顺风", "green", "tailwind"
+    elif mid_p >= 45:
+        mid_state, mid_tone, mid_code = "温和/中性", "slate", "neutral"
+    elif mid_p >= 30:
+        mid_state, mid_tone, mid_code = "偏弱/偏紧", "amber", "mixed"
+    else:
+        mid_state, mid_tone, mid_code = "明显承压", "red", "headwind"
+
+    # 短期情绪与趋势：高分位 = 贪婪/强势
+    short_p = avg([("fng", False), ("vix", True), ("above200", False), ("breadth", False), ("drawdown", False)])
+    if short_p >= 68:
+        short_state, short_tone, short_code = "偏热/偏强", "amber", "hot"
+    elif short_p >= 45:
+        short_state, short_tone, short_code = "中性", "slate", "neutral"
+    elif short_p >= 28:
+        short_state, short_tone, short_code = "偏谨慎/回调", "slate", "cool"
+    else:
+        short_state, short_tone, short_code = "偏恐惧/超跌", "green", "cold"
+
+    codes = {long_code, mid_code, short_code}
+    if len(codes) == 1:
+        headline = "三层周期信号基本一致"
+    elif long_code == "headwind" and mid_code in ("tailwind", "neutral"):
+        headline = "信号分化：长期逆风偏重，中期尚未恶化"
+    elif long_code == "tailwind" and mid_code == "headwind":
+        headline = "信号分化：长期估值有余地，中期景气偏弱"
+    else:
+        headline = "三层周期信号互有强弱，宜分周期对照"
+
+    return {
+        "headline": headline,
+        "items": [
+            {"horizon": "long", "label": "长期 · 5–10年", "sub": "估值与长端利率", "state": long_state, "tone": long_tone, "score": int(round(long_p)),
+             "summary": "CAPE / ERP / 静态PE / 股息率 / 10Y美债"},
+            {"horizon": "mid", "label": "中期 · 1–4季度", "sub": "流动性、金融条件与景气", "state": mid_state, "tone": mid_tone, "score": int(round(mid_p)),
+             "summary": "净流动性 / NFCI / 实际利率 / 利差 / 就业 / 信用"},
+            {"horizon": "short", "label": "短期 · 数周–数月", "sub": "情绪温度与价格趋势", "state": short_state, "tone": short_tone, "score": int(round(short_p)),
+             "summary": "恐慌贪婪 / VIX / 200日线 / 广度 / 回撤"},
+        ],
+    }
+
+
+def build_changes(cards: dict[str, dict], prev: dict[str, Any]) -> list[dict[str, Any]]:
+    """提取跨过关键阈值或显著变动的指标（客观事实陈述）。"""
+    out: list[dict[str, Any]] = []
+    prev_cards = (prev or {}).get("cards") or {}
+
+    def push(cid: str, tag: str, tone: str, text: str) -> None:
+        c = cards.get(cid)
+        if not c:
+            return
+        if any(it["id"] == cid for it in out):
+            return
+        out.append({
+            "id": cid,
+            "name": c["name"],
+            "horizonShort": c.get("horizonShort", ""),
+            "tag": tag,
+            "tone": tone,
+            "text": text,
+        })
+
+    # 1) 关键阈值/状态观察
+    sahm = cards.get("sahm")
+    if sahm and sahm["raw"] >= 0.35:
+        push("sahm", "警戒", "red" if sahm["raw"] >= 0.5 else "amber",
+             f"萨姆规则读数 {sahm['value']}，{'已越过' if sahm['raw'] >= 0.5 else '接近'} 0.50 衰退参考线")
+
+    t10 = cards.get("t10y3m")
+    if t10:
+        pt10 = prev_cards.get("t10y3m")
+        if pt10 and (pt10.get("raw", 0) < 0) != (t10["raw"] < 0):
+            push("t10y3m", "越线", "amber" if t10["raw"] >= 0 else "red",
+                 f"3M-10Y 利差由{'倒挂转正' if t10['raw'] >= 0 else '正值转倒挂'}，最新 {t10['value']}")
+        elif abs(t10["raw"]) < 0.25:
+            push("t10y3m", "临界", "amber", f"3M-10Y 利差 {t10['value']}，紧贴 0 轴附近")
+
+    vix = cards.get("vix")
+    if vix and vix["raw"] >= 30:
+        push("vix", "高位", "red", f"VIX 升至 {vix['value']}，超过 30 波动警戒线")
+    elif vix and vix["raw"] >= 20:
+        push("vix", "提示", "amber", f"VIX 为 {vix['value']}，位于 20 关口上方")
+
+    dd = cards.get("drawdown")
+    if dd and dd["raw"] <= -10:
+        push("drawdown", "回调", "red", f"标普500 距高点回撤 {dd['value']}，超过 10%")
+    elif dd and dd["raw"] <= -5:
+        push("drawdown", "回调", "amber", f"标普500 距高点回撤 {dd['value']}，进入 5%–10% 常规回调带")
+
+    br = cards.get("breadth")
+    if br and br["raw"] <= 4:
+        push("breadth", "走弱", "red", f"仅 {br['value']} 个行业站上 200 日均线，市场广度偏窄")
+
+    ab = cards.get("above200")
+    if ab and ab["raw"] < 0:
+        push("above200", "破位", "amber", f"标普500 位于 200 日均线下方（{ab['value']}）")
+
+    nfci = cards.get("nfci")
+    if nfci and nfci["raw"] >= 0:
+        push("nfci", "转紧", "amber", f"芝加哥联储金融条件指数升至 {nfci['value']}，高于历史均值 0")
+
+    # 2) 与上次快照对比的显著分位变动 / 区间切换
+    for cid, c in cards.items():
+        pc = prev_cards.get(cid)
+        if not pc:
+            continue
+        dp = int(c["percentile"]) - int(pc.get("percentile", c["percentile"]))
+        if abs(dp) >= 8 or (pc.get("zone") and pc.get("zone") != c.get("zone")):
+            direction = "上移" if dp > 0 else "下移"
+            if pc.get("zone") and pc.get("zone") != c.get("zone"):
+                txt = f"由「{pc['zone']}」切换至「{c['zone']}」，最新 {c['value']}"
+            else:
+                txt = f"历史分位较上期{direction} {abs(dp)} 个百分点（现 {c['percentile']}%），最新 {c['value']}"
+            push(cid, "变动", c["tone"], txt)
+
+    # 3) 兜底：若上述条目少于 3 条，补充近期环比变化幅度最明显的转折项
+    if len(out) < 3:
+        movers = [c for c in cards.values() if c.get("delta", {}).get("trend") in ("止跌回升", "转头回落") and c.get("delta", {}).get("plain") not in ("", "0")]
+        for c in movers:
+            if len(out) >= 5:
+                break
+            push(c["id"], "转折", c["tone"], f"较上月 {c['delta']['plain']}（{c['delta']['trend']}），最新 {c['value']}")
+
+    return out[:5]
+
+
 def _card_brief(card: dict[str, Any]) -> list[str]:
     d = card["delta"]
     delta_txt = f"较上月 {d['text']}（{d['trend']}）" if d["text"] != "0" else "较上月基本持平"
-    head = f"- {card['name']}（{card['enName']}）"
+    hz = f"[{card.get('horizonShort', '')}] " if card.get("horizonShort") else ""
+    head = f"- {hz}{card['name']}（{card['enName']}）"
     if card.get("question"):
         head += f"「{card['question']}」"
     lines = [f"{head}：{card['value']} ｜ 近 {card['percentileWindow']} 年 {card['percentile']}% 分位 · {card['zone']} ｜ {delta_txt} ｜ 截至 {card['asOf']}"]
+    if card.get("compare"):
+        cmp = card["compare"]
+        lines.append(f"  {cmp['label']}：{cmp['value']}（近 {cmp['window']} 年 {cmp['percentile']}% 分位，截至 {cmp['asOf']}）")
     if card.get("take"):
         lines.append(f"  一句话解读：{card['take']}")
     return lines
 
 
-def build_brief(meta: dict[str, Any], groups: list[dict[str, Any]], cards: dict[str, dict], overview: list[dict[str, Any]]) -> str:
+def build_brief(
+    meta: dict[str, Any],
+    groups: list[dict[str, Any]],
+    cards: dict[str, dict],
+    overview: list[dict[str, Any]],
+    alignment: dict[str, Any] | None = None,
+    changes: list[dict[str, Any]] | None = None,
+) -> str:
     lines = [
         "【MacroRadar 美股宏观与市场水位 · 数据底稿】",
         f"更新时间：{meta['updatedLabel']} · 数据截至：{meta['asOf']}",
@@ -1148,6 +1471,16 @@ def build_brief(meta: dict[str, Any], groups: list[dict[str, Any]], cards: dict[
     ]
     for o in overview:
         lines.append(f"- {o['label']}：历史 {o['percentile']}% 分位（{o['zone']}）")
+    if alignment:
+        lines.append("")
+        lines.append(f"== 分周期信号对照（{alignment['headline']}） ==")
+        for it in alignment.get("items", []):
+            lines.append(f"- {it['label']}（{it['sub']}）：{it['state']}")
+    if changes:
+        lines.append("")
+        lines.append("== 近期值得留意的变动 ==")
+        for ch in changes:
+            lines.append(f"- [{ch['tag']}] {ch['name']}：{ch['text']}")
     lines.append("")
     lines.append("== 分项指标 ==")
     for g in groups:
@@ -1160,16 +1493,22 @@ def build_brief(meta: dict[str, Any], groups: list[dict[str, Any]], cards: dict[
         lines.append("")
     lines += [
         "== 数据源与口径 ==",
-        "FRED（美联储经济数据库）、Robert Shiller（ie_data.xls）、CNN Business Fear & Greed Index、Yahoo Finance ETF 日线；",
+        "FRED（美联储经济数据库，含 DFII10 与 NFCI）、Robert Shiller（ie_data.xls）、CNN Business Fear & Greed Index、Yahoo Finance ETF 日线；",
         "分位 = 当前值在最近 30 年（数据不足 30 年或仅可得较短历史时按可得历史，卡片上标注实际窗口）内的百分位排名；",
         "区间最低/中位/最高与分位使用同一窗口。部分指标使用绝对阈值区间，卡片与数据说明页均有标注。",
+        "历史同类读数后的标普500表现分布仅基于历史价格指数（不含股息再投资），各月窗口高度重叠，不等同于未来收益预测。",
         "",
         "免责声明：本站仅聚合公开数据与历史分位计算，不构成任何买卖建议或投资预测，决策完全由您自主判断。",
     ]
     return "\n".join(lines) + "\n"
 
 
-def build_social_post(meta: dict[str, Any], cards: dict[str, dict], overview: list[dict[str, Any]]) -> str:
+def build_social_post(
+    meta: dict[str, Any],
+    cards: dict[str, dict],
+    overview: list[dict[str, Any]],
+    alignment: dict[str, Any] | None = None,
+) -> str:
     lines = [
         f"【美股宏观与市场水位｜{meta['updatedLabel']}】",
         "",
@@ -1177,6 +1516,10 @@ def build_social_post(meta: dict[str, Any], cards: dict[str, dict], overview: li
     ]
     for o in overview:
         lines.append(f"· {o['label']}：历史 {o['percentile']}% 分位（{o['zone']}）")
+    if alignment:
+        lines += ["", f"分周期对照：{alignment['headline']}"]
+        for it in alignment.get("items", []):
+            lines.append(f"· {it['label']}：{it['state']}")
     lines += ["", "5 个值得留意的读数："]
     picks = ["cape", "dgs10", "corecpi", "vix", "equalweight"]
     for cid in picks:
@@ -1187,7 +1530,7 @@ def build_social_post(meta: dict[str, Any], cards: dict[str, dict], overview: li
             lines.append(f"· {c['name']}：{c['value']}（近 {c['percentileWindow']} 年 {c['percentile']}% 分位 · {c['zone']}）")
     lines += [
         "",
-        f"完整 20 项指标、历史走势与数据来源：{SITE_URL}",
+        f"完整 {len(cards)} 项指标、历史走势与数据来源：{SITE_URL}",
         "（只整理公开数据与历史分位，不构成投资建议；决策留给你）",
         "",
         "#美股 #宏观 #估值 #ETF #MacroRadar",
@@ -1196,7 +1539,12 @@ def build_social_post(meta: dict[str, Any], cards: dict[str, dict], overview: li
     return "\n".join(lines)
 
 
-def build_feed(meta: dict[str, Any], overview: list[dict[str, Any]], brief: str) -> str:
+def build_feed(
+    meta: dict[str, Any],
+    overview: list[dict[str, Any]],
+    brief: str,
+    changes: list[dict[str, Any]] | None = None,
+) -> str:
     from email.utils import format_datetime
     base = SITE_URL if SITE_URL.endswith("/") else SITE_URL + "/"
     try:
@@ -1205,8 +1553,14 @@ def build_feed(meta: dict[str, Any], overview: list[dict[str, Any]], brief: str)
     except Exception:  # noqa: BLE001
         pub = format_datetime(datetime.now(CST))
     title = "美股宏观水位｜" + " · ".join(f"{o['label']} {o['percentile']}%" for o in overview)
-    desc = "\n".join(f"{o['label']}：历史 {o['percentile']}% 分位（{o['zone']}）" for o in overview)
-    desc += "\n仅整理公开数据与历史分位，不构成投资建议。"
+    desc_lines = [f"{o['label']}：历史 {o['percentile']}% 分位（{o['zone']}）" for o in overview]
+    if changes:
+        desc_lines.append("")
+        desc_lines.append("近期值得留意的变动：")
+        for ch in changes[:4]:
+            desc_lines.append(f"· [{ch['tag']}] {ch['name']}：{ch['text']}")
+    desc_lines.append("仅整理公开数据与历史分位，不构成投资建议。")
+    desc = "\n".join(desc_lines)
     return (
         '<?xml version="1.0" encoding="UTF-8"?>\n'
         '<rss version="2.0"><channel>'
@@ -1222,19 +1576,19 @@ def build_feed(meta: dict[str, Any], overview: list[dict[str, Any]], brief: str)
 
 def build_notes(meta: dict[str, Any], cards: dict[str, dict]) -> dict[str, Any]:
     sources = [
-        {"name": "FRED（美联储经济数据库）", "use": "利率、流动性、通胀、就业、景气、信用利差、VIX 等日/周/月序列", "url": "https://fred.stlouisfed.org/"},
+        {"name": "FRED（美联储经济数据库）", "use": "利率、10Y TIPS 实际利率（DFII10）、流动性、金融条件（NFCI）、通胀、就业、景气、信用利差、VIX 等序列", "url": "https://fred.stlouisfed.org/"},
         {"name": "Robert Shiller（ie_data.xls）", "use": "席勒市盈率 CAPE、静态 PE、股息率与 ERP 的长期月度数据", "url": "https://shillerdata.com/"},
         {"name": "CNN Business Fear & Greed", "use": "0–100 市场情绪综合指数（公开 JSON 接口，仅可得约 1 年历史）", "url": "https://www.cnn.com/markets/fear-and-greed"},
         {"name": "Yahoo Finance", "use": "SPY / RSP 与 11 个 SPDR 行业 ETF 日线（用于行业广度、等权相对强弱与 200 日均线偏离）", "url": "https://finance.yahoo.com/"},
-        {"name": "SEC EDGAR", "use": "机构 13F-HR 持仓（仅用于「机构 13F」页，不参与本面板）", "url": "https://www.sec.gov/edgar/search/"},
+        {"name": "SEC EDGAR", "use": "机构 13F-HR 持仓（仅用于「机构 13F」页，不参与本面板；法定披露滞后最多约 45 天以上）", "url": "https://www.sec.gov/edgar/search/"},
     ]
     return {
-        "positioning": "本站是一个客观数据面板：把散落在多个官方来源的宏观与市场指标整理到同一屏，并在每个读数旁附上历史分位与区间标尺。本站不输出买卖建议、目标价、仓位建议或策略预测；如何解读与决策完全由您自主判断。",
-        "percentile": "分位 = 当前值在最近 30 年（数据不足 30 年按可得历史，卡片标注实际窗口）内的百分位排名，使用日/周/月度观测；区间最低/中位/最高与分位使用同一窗口。分位只描述当前值在历史中的相对位置，不代表概率或未来预测。",
-        "zones": "状态胶囊使用客观刻度词（如偏高区间、低位区间、中性偏紧）描述读数位置；部分指标（如期限利差、萨姆规则、VIX）使用常用绝对阈值，不涉及买卖判断。反直觉指标（初请失业金、距高点回撤、萨姆规则、行业广度、CNN 情绪）卡片正面改用客观状态词，历史分位与刻度条在详情弹窗中查看。",
-        "updates": "GitHub Actions 每个交易日运行：抓取 FRED / Shiller / CNN / Yahoo 数据并生成 panel.json。单一数据源失败时沿用上一次快照，并在数据状态中提示；页面顶部显示最近同步时间。",
+        "positioning": "本站是一个客观数据面板：把散落在多个官方来源的宏观与市场指标整理到同一屏，并在每个读数旁附上历史分位、观察周期与区间标尺。本站不输出买卖建议、目标价、仓位建议或策略预测；如何解读与决策完全由您自主判断。",
+        "percentile": "分位 = 当前值在最近 30 年（数据不足 30 年按可得历史，卡片标注实际窗口）内的百分位排名，使用日/周/月度观测；区间最低/中位/最高与分位使用同一窗口。详情页中“历史同类读数后的表现分布”仅基于标普500价格指数（不含股息再投资）做条件统计，各月观察窗口高度重叠，不代表未来收益预测。",
+        "zones": "状态胶囊使用客观刻度词（如偏高区间、低位区间、中性偏紧）描述读数位置；部分指标（如期限利差、萨姆规则、VIX、NFCI）使用常用绝对阈值。每张卡片标注「长期 / 中期 / 短期」观察周期，避免拿长期估值指标做短期择时。ERP 主口径为 E/P − 10Y 名义美债，详情内同步对照 E/P − 10Y TIPS 实际利率口径。",
+        "updates": "GitHub Actions 每个交易日运行：抓取 FRED / Shiller / CNN / Yahoo 数据并生成 panel.json。单一数据源失败时沿用上一次快照，并在数据状态中提示；若数据超过 2 天未更新，页面顶部会显示黄色提醒条。",
         "sources": sources,
-        "columns": ["指标", "分组", "数据源与代码", "频率", "分位窗口", "数据截至"],
+        "columns": ["指标", "周期", "分组", "数据源与代码", "频率", "分位窗口", "数据截至"],
     }
 
 
@@ -1243,11 +1597,13 @@ def run(out_dir: Path) -> int:
     prev = load_previous(out_dir)
     cards, failed = build_cards(out_dir, prev)
     overview = build_overview(cards)
+    alignment = build_alignment(cards)
+    changes = build_changes(cards, prev)
     now = datetime.now(CST)
     latest_as_of = max(c.get("asOf", "") for c in cards.values())
     meta = {
         "mode": "live",
-        "version": "5.2.0",
+        "version": "5.3.0",
         "brand": "MacroRadar 美股宏观与市场水位面板",
         "tagline": "一手数据源分类聚合 · 历史分位标尺 · 决策留给你",
         "updatedLabel": now.strftime("%Y-%m-%d"),
@@ -1259,10 +1615,12 @@ def run(out_dir: Path) -> int:
         "failed": sorted(failed),
     }
     groups = [dict(g, count=len(g["cards"])) for g in GROUPS]
-    brief = build_brief(meta, groups, cards, overview)
+    brief = build_brief(meta, groups, cards, overview, alignment, changes)
     payload = {
         "meta": meta,
         "overview": overview,
+        "alignment": alignment,
+        "changes": changes,
         "groups": groups,
         "cards": cards,
         "notes": build_notes(meta, cards),
@@ -1270,9 +1628,9 @@ def run(out_dir: Path) -> int:
     atomic_write(out_dir / "panel.json", json.dumps(payload, ensure_ascii=False, indent=2) + "\n")
     atomic_write(out_dir / "daily_brief.txt", brief)
     atomic_write(out_dir / "weekly_report.txt", brief.replace("数据底稿", "周报底稿"))
-    atomic_write(out_dir / "social_post.txt", build_social_post(meta, cards, overview))
-    atomic_write(out_dir.parent / "feed.xml", build_feed(meta, overview, brief))
-    print(f"[done] 已写入 {out_dir / 'panel.json'}（20 张卡片，概览 " +
+    atomic_write(out_dir / "social_post.txt", build_social_post(meta, cards, overview, alignment))
+    atomic_write(out_dir.parent / "feed.xml", build_feed(meta, overview, brief, changes))
+    print(f"[done] 已写入 {out_dir / 'panel.json'}（{len(cards)} 张卡片，概览 " +
           " / ".join(f"{o['label']} {o['percentile']}%" for o in overview) + f"，沿用旧值 {len(failed)} 项）")
     return 0
 
