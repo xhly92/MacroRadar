@@ -1,6 +1,12 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0"><channel><title>MacroRadar 美股宏观与市场水位 · 数据快照</title><link>https://xhly92.github.io/MacroRadar/</link><description>每日同步 FRED、Robert Shiller、CNN Business 与 Yahoo Finance 的公开数据与历史分位；不输出买卖建议。</description><language>zh-CN</language><item><title>美股宏观水位｜美股估值 88% · 利率与流动性 59% · 宏观景气 56% · 市场情绪 51%</title><link>https://xhly92.github.io/MacroRadar/</link><guid isPermaLink="false">panel-2026-12-20</guid><pubDate>Sun, 20 Dec 2026 00:00:00 +0800</pubDate><description>美股估值：历史 88% 分位（偏贵）
-利率与流动性：历史 59% 分位（中性偏紧）
+<rss version="2.0"><channel><title>MacroRadar 美股宏观与市场水位 · 数据快照</title><link>https://xhly92.github.io/MacroRadar/</link><description>每日同步 FRED、Robert Shiller、CNN Business 与 Yahoo Finance 的公开数据与历史分位；不输出买卖建议。</description><language>zh-CN</language><item><title>美股宏观水位｜美股估值 88% · 利率与流动性 58% · 宏观景气 56% · 市场情绪 64%</title><link>https://xhly92.github.io/MacroRadar/</link><guid isPermaLink="false">panel-2026-12-26</guid><pubDate>Sat, 26 Dec 2026 00:00:00 +0800</pubDate><description>美股估值：历史 88% 分位（偏贵）
+利率与流动性：历史 58% 分位（中性偏紧）
 宏观景气：历史 56% 分位（温和扩张）
-市场情绪：历史 51% 分位（中性）
+市场情绪：历史 64% 分位（偏乐观）
+
+近期值得留意的变动：
+· [回调] 标普500 距历史高点：标普500 距高点回撤 -5.6%，进入 5%–10% 常规回调带
+· [变动] 10年期美债收益率：由「中高位」切换至「高位区间」，最新 5.02%
+· [变动] CNN 恐慌贪婪指数：由「偏向恐惧」切换至「中性」，最新 54 / 100
+· [变动] 芝加哥 VIX 波动率：由「波动抬升」切换至「中性偏低」，最新 15.68
 仅整理公开数据与历史分位，不构成投资建议。</description></item></channel></rss>
