@@ -66,11 +66,14 @@ jobs:
           import json
           p = json.load(open('site/data/panel.json', encoding='utf-8'))
           assert p['meta']['mode'] == 'live', p['meta']
-          assert len(p['groups']) == 5, len(p['groups'])
+          assert len(p['groups']) == 4, len(p['groups'])
           assert len(p['cards']) == 20, len(p['cards'])
           assert len(p['overview']) == 4, p['overview']
-          for g in p['groups']:
-              assert len(g['cards']) == 4, g
+          # v5.2 起四组卡片数不再相等（4/4/5/7），只校验每组非空且合计 20、无重复/悬空引用
+          group_cards = [cid for g in p['groups'] for cid in g['cards']]
+          assert all(len(g['cards']) >= 1 for g in p['groups']), p['groups']
+          assert len(group_cards) == 20 and len(set(group_cards)) == 20, group_cards
+          assert set(group_cards) == set(p['cards']), set(group_cards) ^ set(p['cards'])
           for cid, c in p['cards'].items():
               for k in ('name', 'enName', 'value', 'percentile', 'zone', 'tone', 'spark', 'hist', 'recent', 'definition', 'statsNote', 'sourceUrl'):
                   assert k in c, (cid, k)
