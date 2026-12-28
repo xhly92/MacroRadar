@@ -2,30 +2,30 @@
   "meta": {
     "mode": "live",
     "source": "Yahoo Finance Chart API（ETF 复权日线；Stooq 兜底）",
-    "updatedLabel": "2026-12-24",
-    "generatedAt": "2026-12-28T13:02:30+08:00",
-    "updatedAt": "2026-12-28 13:02",
+    "updatedLabel": "2026-12-28",
+    "generatedAt": "2026-12-29T07:34:40+08:00",
+    "updatedAt": "2026-12-29 07:34",
     "failed": []
   },
   "spy": {
-    "close": 740.23,
-    "asOf": "2026-12-24",
-    "sma200": 732.85,
-    "pctVsSma200": 1.01,
-    "smaSlope20dPct": 0.61,
+    "close": 738.58,
+    "asOf": "2026-12-28",
+    "sma200": 733.25,
+    "pctVsSma200": 0.73,
+    "smaSlope20dPct": 0.64,
     "series": [
       684.3759,
       678.4615,
       644.9594,
       712.7141,
-      750.2212,
+      750.2211,
       742.4995,
       742.758,
       762.6635,
       760.1517,
       753.2641,
       730.5382,
-      740.23
+      738.58
     ],
     "labels": [
       "2026-01",
@@ -506,7 +506,7 @@
         6.5,
         4.1,
         0.23,
-        1.01
+        0.73
       ]
     }
   },
@@ -518,100 +518,100 @@
         "ticker": "XLB",
         "name": "材料",
         "above": false,
-        "close": 49.73,
+        "close": 49.87,
         "sma200": 50.38,
-        "pctVsSma200": -1.29,
-        "ret3mPct": 0.68
+        "pctVsSma200": -1.02,
+        "ret3mPct": 1.64
       },
       {
         "ticker": "XLC",
         "name": "通信服务",
         "above": true,
-        "close": 118.03,
-        "sma200": 110.59,
-        "pctVsSma200": 6.73,
-        "ret3mPct": 4.83
+        "close": 117.0,
+        "sma200": 110.6,
+        "pctVsSma200": 5.78,
+        "ret3mPct": 5.58
       },
       {
         "ticker": "XLE",
         "name": "能源",
         "above": true,
-        "close": 62.08,
-        "sma200": 59.62,
-        "pctVsSma200": 4.12,
-        "ret3mPct": 0.73
+        "close": 62.3,
+        "sma200": 59.65,
+        "pctVsSma200": 4.43,
+        "ret3mPct": 0.99
       },
       {
         "ticker": "XLF",
         "name": "金融",
         "above": true,
-        "close": 56.1,
-        "sma200": 54.05,
-        "pctVsSma200": 3.79,
-        "ret3mPct": 2.7
+        "close": 55.98,
+        "sma200": 54.09,
+        "pctVsSma200": 3.49,
+        "ret3mPct": 3.71
       },
       {
         "ticker": "XLI",
         "name": "工业",
         "above": false,
         "close": 169.66,
-        "sma200": 171.32,
-        "pctVsSma200": -0.97,
-        "ret3mPct": -0.12
+        "sma200": 171.35,
+        "pctVsSma200": -0.99,
+        "ret3mPct": 0.85
       },
       {
         "ticker": "XLK",
         "name": "科技",
         "above": false,
-        "close": 167.56,
-        "sma200": 173.23,
-        "pctVsSma200": -3.27,
-        "ret3mPct": -14.5
+        "close": 167.34,
+        "sma200": 173.38,
+        "pctVsSma200": -3.49,
+        "ret3mPct": -13.85
       },
       {
         "ticker": "XLP",
         "name": "必需消费",
         "above": true,
-        "close": 89.01,
-        "sma200": 83.9,
-        "pctVsSma200": 6.09,
-        "ret3mPct": 9.56
+        "close": 89.29,
+        "sma200": 83.94,
+        "pctVsSma200": 6.38,
+        "ret3mPct": 9.62
       },
       {
         "ticker": "XLRE",
         "name": "房地产",
         "above": true,
-        "close": 45.17,
-        "sma200": 42.83,
-        "pctVsSma200": 5.46,
-        "ret3mPct": 9.74
+        "close": 45.18,
+        "sma200": 42.85,
+        "pctVsSma200": 5.43,
+        "ret3mPct": 10.33
       },
       {
         "ticker": "XLU",
         "name": "公用事业",
         "above": true,
-        "close": 43.69,
-        "sma200": 43.33,
-        "pctVsSma200": 0.84,
-        "ret3mPct": 11.49
+        "close": 43.63,
+        "sma200": 43.32,
+        "pctVsSma200": 0.71,
+        "ret3mPct": 12.07
       },
       {
         "ticker": "XLV",
         "name": "医疗保健",
         "above": true,
-        "close": 181.48,
-        "sma200": 162.43,
-        "pctVsSma200": 11.73,
-        "ret3mPct": 6.74
+        "close": 181.35,
+        "sma200": 162.6,
+        "pctVsSma200": 11.53,
+        "ret3mPct": 6.32
       },
       {
         "ticker": "XLY",
         "name": "可选消费",
         "above": true,
-        "close": 119.01,
-        "sma200": 114.99,
-        "pctVsSma200": 3.5,
-        "ret3mPct": 7.89
+        "close": 118.51,
+        "sma200": 115.03,
+        "pctVsSma200": 3.03,
+        "ret3mPct": 8.98
       }
     ],
     "series": [
@@ -836,9 +836,9 @@
     }
   },
   "equalWeight": {
-    "rspRet3mPct": 3.58,
-    "spyRet3mPct": -3.72,
-    "rel3mPp": 7.3,
+    "rspRet3mPct": 4.2,
+    "spyRet3mPct": -3.22,
+    "rel3mPp": 7.41,
     "series": [
       100.0,
       104.38,
@@ -851,7 +851,7 @@
       95.68,
       101.33,
       104.19,
-      103.29
+      103.45
     ],
     "labels": [
       "2026-01",
@@ -869,7 +869,6 @@
     ],
     "rel3mHistory": {
       "labels": [
-        "2007-03",
         "2007-04",
         "2007-05",
         "2007-06",
@@ -1109,7 +1108,6 @@
         "2026-12"
       ],
       "values": [
-        2.03,
         1.22,
         -0.49,
         -0.57,
@@ -1185,7 +1183,7 @@
         0.32,
         0.55,
         0.33,
-        1.02,
+        1.01,
         0.94,
         1.15,
         0.37,
@@ -1346,7 +1344,7 @@
         -4.56,
         0.94,
         3.98,
-        7.59
+        7.66
       ]
     }
   }
