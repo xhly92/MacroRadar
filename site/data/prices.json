@@ -3,8 +3,8 @@
     "mode": "live",
     "source": "Yahoo Finance Chart API（ETF 复权日线；Stooq 兜底）",
     "updatedLabel": "2026-12-31",
-    "generatedAt": "2027-01-01T13:41:00+08:00",
-    "updatedAt": "2027-01-01 13:41",
+    "generatedAt": "2027-01-02T05:04:47+08:00",
+    "updatedAt": "2027-01-02 05:04",
     "failed": []
   },
   "spy": {
@@ -1183,7 +1183,7 @@
         0.32,
         0.55,
         0.33,
-        1.02,
+        1.01,
         0.94,
         1.15,
         0.37,
